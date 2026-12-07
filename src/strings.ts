@@ -36,4 +36,6 @@ export const t = {
   },
 
   offline: 'Sin conexión. Tus cambios se guardarán al reconectar.',
+  updateReady: 'Hay una versión nueva.',
+  update: 'Actualizar',
 }

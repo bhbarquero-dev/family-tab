@@ -3,6 +3,7 @@ import { IonApp, IonButton, IonContent, IonPage, IonRouterOutlet, IonSpinner } f
 import { IonReactHashRouter } from '@ionic/react-router'
 import { useAuth } from './auth/context'
 import { SaveErrorProvider } from './components/SaveError'
+import { AppUpdateProvider } from './pwa/AppUpdate'
 import { Groups } from './pages/Groups'
 import { ExpenseForm } from './pages/group/ExpenseForm'
 import { GroupTabs } from './pages/group/GroupTabs'
@@ -72,11 +73,13 @@ function Gate() {
 export function App() {
   return (
     <IonApp>
-      <IonReactHashRouter>
-        <SaveErrorProvider>
-          <Gate />
-        </SaveErrorProvider>
-      </IonReactHashRouter>
+      <AppUpdateProvider>
+        <IonReactHashRouter>
+          <SaveErrorProvider>
+            <Gate />
+          </SaveErrorProvider>
+        </IonReactHashRouter>
+      </AppUpdateProvider>
     </IonApp>
   )
 }

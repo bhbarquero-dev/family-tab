@@ -11,7 +11,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // La app pregunta antes de cambiar de versión (ver src/pwa/AppUpdate.tsx).
+      registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon.svg'],
       manifest: {
         name: 'Family Tab',
@@ -39,6 +40,10 @@ export default defineConfig({
       },
     }),
   ],
+  define: {
+    // Fecha del build: se muestra en "Mi perfil" para saber qué versión se está usando.
+    __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
+  },
   build: {
     chunkSizeWarningLimit: 2500,
   },

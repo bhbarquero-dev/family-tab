@@ -6,6 +6,8 @@ import { useUsers } from '../data/hooks'
 import { updateMyName } from '../data/mutations'
 import { isStandalone } from '../platform'
 
+const builtAt = new Date(__APP_BUILT_AT__).toLocaleString('es-CR', { dateStyle: 'long', timeStyle: 'short' })
+
 export function Profile() {
   const { state, signOut } = useAuth()
   const user = state.status === 'allowed' ? state.user : null
@@ -57,6 +59,7 @@ export function Profile() {
           {isStandalone() ? 'Usando la app instalada.' : 'Usando el navegador.'}
         </p>
       </div>
+      <p className="footnote">Versión del {builtAt}</p>
       <div className="actions">
         <IonButton expand="block" shape="round" fill="outline" color="danger" onClick={signOut}>
           Cerrar sesión

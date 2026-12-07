@@ -3,6 +3,7 @@ import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, I
 import { chevronBack } from 'ionicons/icons'
 import { OfflineBanner } from './OfflineBanner'
 import { SaveErrorBanner } from './SaveError'
+import { UpdateBanner } from './UpdateBanner'
 
 type Props = {
   title: string
@@ -51,6 +52,7 @@ export function Screen({ title, back, right, children }: Props) {
         </IonHeader>
         <OfflineBanner />
         <div className="content">
+          <UpdateBanner />
           <SaveErrorBanner />
           {children}
         </div>
