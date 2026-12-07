@@ -9,14 +9,16 @@ import { dateFromInput, dateToInput, saveExpense, setDeleted } from '../../data/
 import type { Shares } from '../../lib/debts'
 import { CURRENCIES, amountToInput, lastUsedCurrency, parseAmount, type Currency } from '../../lib/money'
 import { useGoBack } from '../../nav/useGoBack'
+import { useVisitKey } from '../../nav/useVisitKey'
 import { GroupScreen, useGroupData } from './groupData'
 
-/** Formulario a pantalla completa (sin pestañas). La pantalla es fija mientras carga el grupo. */
+/** Formulario dentro de la pestaña del grupo. La pantalla es fija mientras carga el grupo. */
 export function ExpenseForm() {
   const { gid = '', eid } = useParams()
+  const visit = useVisitKey()
   return (
     <GroupScreen title={eid ? 'Editar gasto' : 'Nuevo gasto'} back={{ to: `/g/${gid}/gastos`, label: 'Volver' }}>
-      <ExpenseFormBody />
+      <ExpenseFormBody key={visit} />
     </GroupScreen>
   )
 }

@@ -11,10 +11,10 @@ describe('isSafeToReload', () => {
       '#/perfil',
       '#/nuevo-grupo',
       '#/g/abc/grupo',
-      '#/gasto/abc/nuevo',
-      '#/gasto/abc/xyz',
-      '#/pago/abc/nuevo?from=a&to=b',
-      '#/pago/abc/xyz',
+      '#/g/abc/gastos/nuevo',
+      '#/g/abc/gastos/xyz',
+      '#/g/abc/gastos/pago/xyz',
+      '#/g/abc/saldos/pago/nuevo?from=a&to=b',
     ])
       expect(isSafeToReload(h), h).toBe(false)
   })
@@ -30,6 +30,6 @@ describe('shouldAutoUpdate', () => {
     expect(shouldAutoUpdate({ now: openedAt + AUTO_WINDOW_MS + 1, openedAt, hash: '#/' })).toBe(false)
   })
   it('no recarga en medio de un formulario', () => {
-    expect(shouldAutoUpdate({ now: openedAt + 1000, openedAt, hash: '#/gasto/x/nuevo' })).toBe(false)
+    expect(shouldAutoUpdate({ now: openedAt + 1000, openedAt, hash: '#/g/x/gastos/nuevo' })).toBe(false)
   })
 })

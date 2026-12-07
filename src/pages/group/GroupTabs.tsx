@@ -3,9 +3,11 @@ import { Navigate, Route, useParams } from 'react-router-dom'
 import { IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react'
 import { cashOutline, peopleOutline, receiptOutline } from 'ionicons/icons'
 import { BalancesTab } from './BalancesTab'
+import { ExpenseForm } from './ExpenseForm'
 import { ExpensesTab } from './ExpensesTab'
 import { GroupTab } from './GroupTab'
 import { GroupScreen } from './groupData'
+import { SettlementForm } from './SettlementForm'
 
 /** Pantalla de una pestaña: título = nombre del grupo; "‹" lleva a Mis grupos. */
 const tab = (content: ReactNode) => (
@@ -19,7 +21,13 @@ export function GroupTabs() {
     <IonTabs>
       <IonRouterOutlet>
         <Route path="gastos" element={tab(<ExpensesTab />)} />
+        {/* Los formularios se abren dentro de su pestaña (como en iOS): así "‹" y el gesto
+            de deslizar vuelven a la lista de esa pestaña, que sigue montada debajo. */}
+        <Route path="gastos/nuevo" element={<ExpenseForm />} />
+        <Route path="gastos/:eid" element={<ExpenseForm />} />
+        <Route path="gastos/pago/:sid" element={<SettlementForm />} />
         <Route path="saldos" element={tab(<BalancesTab />)} />
+        <Route path="saldos/pago/nuevo" element={<SettlementForm />} />
         <Route path="grupo" element={tab(<GroupTab />)} />
         <Route index element={<Navigate to={`/g/${gid}/gastos`} replace />} />
       </IonRouterOutlet>

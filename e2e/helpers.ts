@@ -53,11 +53,15 @@ export async function addExpense(page: Page, o: ExpenseOpts) {
   await expect(page.getByText(o.title, { exact: true })).toBeVisible()
 }
 
+/** Campo de la pantalla visible (Ionic deja montadas, ocultas, otras pantallas con los mismos campos). */
+export const field = (page: Page, label: string) => page.getByLabel(label).filter({ visible: true })
+
 export async function fillExpense(page: Page, o: Partial<ExpenseOpts>) {
-  if (o.title !== undefined) await page.getByLabel('¿Qué fue?').fill(o.title)
+  if (o.title !== undefined) await field(page, '¿Qué fue?').fill(o.title)
   if (o.currency) await pickCurrency(page, o.currency)
-  if (o.amount !== undefined) await page.getByLabel('¿Cuánto?').fill(o.amount)
-  if (o.paidBy) await page.getByRole('radiogroup', { name: 'Quién pagó' }).getByRole('radio', { name: o.paidBy }).click()
+  if (o.amount !== undefined) await field(page, '¿Cuánto?').fill(o.amount)
+  if (o.paidBy)
+    await page.getByRole('radiogroup', { name: 'Quién pagó' }).filter({ visible: true }).getByRole('radio', { name: o.paidBy }).click()
   if (o.parts) {
     for (const row of await page.locator('.share-list ion-item').filter({ visible: true }).all()) {
       const name = (await row.locator('.share-name').innerText()).trim()
