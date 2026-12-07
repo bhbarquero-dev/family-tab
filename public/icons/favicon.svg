@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1b5e9e"/>
+  <!-- Casa -->
+  <path d="M256 104 L416 236 L376 236 L376 400 L136 400 L136 236 L96 236 Z" fill="#ffffff"/>
+  <!-- Monedas apiladas -->
+  <ellipse cx="256" cy="352" rx="72" ry="22" fill="#d99a1e"/>
+  <rect x="184" y="326" width="144" height="26" fill="#d99a1e"/>
+  <ellipse cx="256" cy="326" rx="72" ry="22" fill="#f2b632"/>
+  <ellipse cx="256" cy="300" rx="72" ry="22" fill="#d99a1e"/>
+  <rect x="184" y="274" width="144" height="26" fill="#d99a1e"/>
+  <ellipse cx="256" cy="274" rx="72" ry="22" fill="#f2b632"/>
+</svg>
