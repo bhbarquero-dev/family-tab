@@ -4,6 +4,15 @@
 /* Family Tab — estilo iOS con Konsta UI.
    Ajustes propios: contenido centrado en PC y algunos detalles de accesibilidad. */
 
+/* Mismo gris de iOS que las pantallas: al estirar hacia abajo en el iPhone no se
+   ve un hueco blanco detrás. Y sin rebote de la página entera (cada pantalla
+   tiene su propio desplazamiento). */
+html,
+body {
+  background-color: var(--color-ios-light-surface, #efeff4);
+  overscroll-behavior: none;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   /* Al llevar un elemento a la vista (Tab, foco), dejarlo lejos de las barras. */
