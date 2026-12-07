@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Block, BlockTitle, Button, Checkbox, List, ListInput, ListItem } from 'konsta/react'
 import { useAuth } from '../auth/context'
-import { CurrencyPicker } from '../components/CurrencyPicker'
-import { Header } from '../components/Header'
-import { useToast } from '../components/Toast'
+import { CurrencyChecklist } from '../components/pickers'
+import { Screen } from '../components/Screen'
+import { FormError } from '../components/States'
 import { useUsers } from '../data/hooks'
 import { createGroup } from '../data/mutations'
 import { CURRENCIES, type Currency } from '../lib/money'
@@ -13,15 +14,13 @@ export function NewGroup() {
   const me = state.status === 'allowed' ? state.user.uid : ''
   const users = useUsers()
   const navigate = useNavigate()
-  const toast = useToast()
   const [name, setName] = useState('')
   const [currencies, setCurrencies] = useState<Currency[]>(['CRC'])
   const [picked, setPicked] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const others = users.status === 'ready' ? users.data.filter((u) => u.id !== me) : []
-  // Por defecto, todos los demás quedan marcados.
-  const selected = picked ?? others.map((u) => u.id)
+  const selected = picked ?? others.map((u) => u.id) // por defecto, todos marcados
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -32,53 +31,60 @@ export function NewGroup() {
       CURRENCIES.filter((c) => currencies.includes(c)),
       selected,
     )
-    toast('Grupo creado.')
     navigate(`/g/${gid}/gastos`, { replace: true })
   }
 
   return (
-    <main className="screen">
-      <Header title="Nuevo grupo" back={{ to: '/', label: 'Mis grupos' }} />
-      <form className="form" onSubmit={submit} noValidate>
-        <label htmlFor="name">Nombre del grupo</label>
-        <input id="name" value={name} maxLength={60} placeholder="Ejemplo: Casa" onChange={(e) => setName(e.target.value)} />
+    <Screen title="Nuevo grupo" back={{ to: '/', label: 'Mis grupos' }}>
+      <form onSubmit={submit} noValidate>
+        <List strong inset>
+          <ListInput
+            label={<label htmlFor="group-name">Nombre del grupo</label>}
+            inputId="group-name"
+            type="text"
+            placeholder="Ejemplo: Casa"
+            value={name}
+            maxLength={60}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </List>
 
-        <span className="label">Monedas que van a usar</span>
-        <CurrencyPicker multiple label="Monedas" options={CURRENCIES} value={currencies} onChange={setCurrencies} />
+        <BlockTitle>Monedas que van a usar</BlockTitle>
+        <CurrencyChecklist options={CURRENCIES} value={currencies} onChange={setCurrencies} />
 
-        <span className="label">¿Quiénes participan?</span>
+        <BlockTitle>¿Quiénes participan?</BlockTitle>
         {others.length === 0 ? (
-          <p className="muted">
+          <Block strong inset className="text-black/60">
             Por ahora solo tú. Cuando los demás entren a la app, los puedes agregar desde la pestaña "Grupo".
-          </p>
+          </Block>
         ) : (
-          <ul className="share-list">
+          <List strong inset>
             {others.map((u) => (
-              <li key={u.id} className={selected.includes(u.id) ? 'share on' : 'share'}>
-                <label className="share-check">
-                  <input
-                    type="checkbox"
+              <ListItem
+                key={u.id}
+                label
+                title={u.name}
+                media={
+                  <Checkbox
+                    component="div"
                     checked={selected.includes(u.id)}
-                    onChange={(e) =>
-                      setPicked(e.target.checked ? [...selected, u.id] : selected.filter((id) => id !== u.id))
+                    onChange={() =>
+                      setPicked(selected.includes(u.id) ? selected.filter((id) => id !== u.id) : [...selected, u.id])
                     }
                   />
-                  <span className="share-name">{u.name}</span>
-                </label>
-              </li>
+                }
+              />
             ))}
-          </ul>
+          </List>
         )}
 
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn btn-primary">
-          Crear grupo
-        </button>
+        {error && <FormError>{error}</FormError>}
+        <div className="mx-4 mt-6">
+          <Button large rounded type="submit">
+            Crear grupo
+          </Button>
+        </div>
       </form>
-    </main>
+    </Screen>
   )
 }

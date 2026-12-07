@@ -1,5 +1,9 @@
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 
+/** Toca un enlace o botón por su texto (en iOS los enlaces con forma de botón se anuncian como botón). */
+export const tap = (page: Page, name: string | RegExp) =>
+  page.getByRole('link', { name }).or(page.getByRole('button', { name })).first().click()
+
 /** En Safari de iPhone primero aparece la guía de instalación; se salta. */
 export async function openLogin(page: Page) {
   await page.goto('./')
@@ -27,13 +31,12 @@ export async function personPage(browser: Browser, options: BrowserContextOption
 }
 
 export async function createGroup(page: Page, name: string, currencies: string[] = ['Colones']) {
-  await page.getByRole('link', { name: 'Crear grupo' }).click()
+  await tap(page, 'Crear grupo')
   await page.getByLabel('Nombre del grupo').fill(name)
   // Colones viene marcado por defecto.
   for (const c of ['Colones', 'Dólares', 'Euros']) {
-    const button = page.getByRole('button', { name: c })
-    const pressed = (await button.getAttribute('aria-pressed')) === 'true'
-    if (pressed !== currencies.includes(c)) await button.click()
+    const box = page.getByRole('checkbox', { name: c })
+    if ((await box.isChecked()) !== currencies.includes(c)) await box.click()
   }
   await page.getByRole('button', { name: 'Crear grupo' }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
@@ -49,7 +52,7 @@ type ExpenseOpts = {
 }
 
 export async function addExpense(page: Page, o: ExpenseOpts) {
-  await page.getByRole('link', { name: 'Agregar gasto' }).click()
+  await tap(page, 'Agregar gasto')
   await fillExpense(page, o)
   await page.getByRole('button', { name: 'Guardar gasto' }).click()
   await expect(page.getByText(o.title, { exact: true })).toBeVisible()

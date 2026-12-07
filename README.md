@@ -13,7 +13,7 @@ Los gastos de la familia, claros y en orden. Una app al estilo Tricount para reg
 1. **Crear grupo:** nombre, monedas y quiénes participan.
 2. **Agregar gasto:** qué fue, cuánto, quién pagó y entre quiénes. Con − y + se le dan más partes a alguien.
 3. **Saldos:** muestra, por moneda, quién le debe a quién. "Marcar como pagado" registra el pago.
-4. Tocar un gasto o pago permite editarlo o borrarlo (con opción de "Deshacer").
+4. Tocar un gasto o pago permite editarlo o borrarlo (pide confirmación; no se puede deshacer).
 5. **Mi perfil:** cambiar el nombre que ven los demás (por ejemplo "Mamá").
 
 App: https://bhbarquero-dev.github.io/family-tab/

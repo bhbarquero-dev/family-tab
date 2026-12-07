@@ -22,7 +22,7 @@ test('la sesión se mantiene al recargar y se puede cerrar', async ({ page }) =>
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Mi perfil' }).click()
+  await page.getByRole('link', { name: 'Mi perfil' }).or(page.getByRole('button', { name: 'Mi perfil' })).first().click()
   await expect(page.getByText(USERS.luis)).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar sesión' }).click()
   await expect(page.getByRole('button', { name: 'Entrar con Google' })).toBeVisible()

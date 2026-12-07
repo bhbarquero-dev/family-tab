@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { USERS, allow, resetEmulators } from './emulator'
-import { addExpense, createGroup, fillExpense, personPage, tab } from './helpers'
+import { addExpense, createGroup, fillExpense, personPage, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
@@ -29,7 +29,7 @@ test('flujo completo entre dos personas: gasto, deuda y pago', async ({ browser,
   await tab(luis, 'Saldos').click()
   await expect(luis.getByText('Le debes ₡6 000 a ana')).toBeVisible()
 
-  await luis.getByRole('link', { name: 'Marcar como pagado' }).click()
+  await tap(luis, 'Marcar como pagado')
   await expect(luis.getByLabel('¿Cuánto?')).toHaveValue('6000')
   await luis.getByRole('button', { name: 'Guardar pago' }).click()
   await expect(luis.getByText('Todo está saldado.')).toBeVisible()
@@ -49,7 +49,7 @@ test.describe('con un grupo de dos', () => {
   })
 
   test('dividir por partes', async ({ page }) => {
-    await page.getByRole('link', { name: 'Agregar gasto' }).click()
+    await tap(page, 'Agregar gasto')
     await fillExpense(page, { title: 'Cena', amount: '9000', parts: { ana: 2, luis: 1 } })
     await expect(page.locator('.share-list')).toContainText('2 partes')
     await expect(page.locator('.share-list')).toContainText('₡6 000')
@@ -65,7 +65,7 @@ test.describe('con un grupo de dos', () => {
     await addExpense(page, { title: 'Libro', amount: '10,50', currency: 'Dólares', paidBy: 'luis' })
 
     // El siguiente gasto vuelve a empezar en colones (no "recuerda" dólares).
-    await page.getByRole('link', { name: 'Agregar gasto' }).click()
+    await tap(page, 'Agregar gasto')
     await expect(page.getByRole('group', { name: 'Moneda' }).getByRole('button', { name: 'Colones' })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('link', { name: 'Volver' }).click()
 
@@ -92,20 +92,29 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByText('luis te debe ₡4 000')).toBeVisible()
   })
 
-  test('borrar un gasto y deshacer', async ({ page }) => {
+  test('borrar un gasto pide confirmación y no muestra avisos', async ({ page }) => {
     await addExpense(page, { title: 'Farmacia', amount: '3000' })
-    await page.getByText('Farmacia').click()
+    await page.getByText('Farmacia', { exact: true }).click()
+
+    // Si cancela, no se borra.
+    page.once('dialog', (d) => d.dismiss())
+    await page.getByRole('button', { name: 'Borrar gasto' }).click()
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+
     page.once('dialog', (d) => d.accept())
     await page.getByRole('button', { name: 'Borrar gasto' }).click()
-    await expect(page.getByText('Gasto borrado.')).toBeVisible()
-    await expect(page.getByText('Farmacia')).toHaveCount(0)
+    await expect(page.getByText('Farmacia', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Todavía no hay gastos.')).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: /borrado/i })).toHaveCount(0)
+  })
 
-    await page.getByRole('button', { name: 'Deshacer' }).click()
-    await expect(page.getByText('Farmacia')).toBeVisible()
+  test('crear un grupo lleva directo al grupo, sin avisos', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Familia' })).toBeVisible()
+    await expect(page.getByText(/Grupo creado/)).toHaveCount(0)
   })
 
   test('avisa con claridad si falta algo', async ({ page }) => {
-    await page.getByRole('link', { name: 'Agregar gasto' }).click()
+    await tap(page, 'Agregar gasto')
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
     await expect(page.getByText('Escribe qué se compró o pagó.')).toBeVisible()
     await expect(page.getByText(/Escribe un monto válido/)).toBeVisible()
@@ -126,7 +135,7 @@ test.describe('con un grupo de dos', () => {
   test('cambiar el apodo se ve en los gastos', async ({ page }) => {
     await addExpense(page, { title: 'Agua', amount: '4000', paidBy: 'luis' })
     await page.getByRole('link', { name: 'Mis grupos' }).click()
-    await page.getByRole('link', { name: 'Mi perfil' }).click()
+    await tap(page, 'Mi perfil')
     await page.getByLabel('¿Cómo te llaman en la familia?').fill('Mamá')
     await page.getByRole('button', { name: 'Guardar nombre' }).click()
     await page.getByRole('link', { name: 'Mis grupos' }).click()

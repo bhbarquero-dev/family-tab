@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CurrencyPicker } from '../../components/CurrencyPicker'
-import { useToast } from '../../components/Toast'
+import { BlockFooter, BlockTitle, Button, List, ListButton, ListInput, ListItem } from 'konsta/react'
+import { CurrencyChecklist } from '../../components/pickers'
+import { FormError } from '../../components/States'
 import { addMember, deleteGroup, leaveGroup, updateGroup } from '../../data/mutations'
 import { useUsers } from '../../data/hooks'
 import { isSettledUp } from '../../lib/debts'
@@ -11,35 +12,34 @@ import { useGroupData } from './GroupLayout'
 export function GroupTab() {
   const { group, members, me, balances, expenses, settlements } = useGroupData()
   const users = useUsers()
-  const toast = useToast()
   const navigate = useNavigate()
   const [name, setName] = useState(group.name)
   const [currencies, setCurrencies] = useState<Currency[]>(group.currencies)
-  const [error, setError] = useState<string | null>(null)
+  const [settingsError, setSettingsError] = useState<string | null>(null)
+  const [leaveError, setLeaveError] = useState<string | null>(null)
 
   const others = users.status === 'ready' ? users.data.filter((u) => !group.memberIds.includes(u.id)) : []
   const usedCurrencies = new Set([...expenses, ...settlements].map((e) => e.currency))
-  const changed = name.trim() !== group.name || currencies.join() !== group.currencies.join()
+  const changed =
+    name.trim() !== group.name || CURRENCIES.filter((c) => currencies.includes(c)).join() !== group.currencies.join()
 
   function saveSettings(e: FormEvent) {
     e.preventDefault()
-    if (!name.trim()) return setError('Escribe un nombre para el grupo.')
-    if (currencies.length === 0) return setError('Elige al menos una moneda.')
+    if (!name.trim()) return setSettingsError('Escribe un nombre para el grupo.')
+    if (currencies.length === 0) return setSettingsError('Elige al menos una moneda.')
     const removedInUse = group.currencies.filter((c) => !currencies.includes(c) && usedCurrencies.has(c))
     if (removedInUse.length) {
-      return setError(
+      return setSettingsError(
         `No se puede quitar ${removedInUse.map((c) => CURRENCY_INFO[c].name.toLowerCase()).join(' ni ')}: ya hay gastos o pagos en esa moneda.`,
       )
     }
-    setError(null)
-    const ordered = CURRENCIES.filter((c) => currencies.includes(c))
-    updateGroup(group.id, { name, currencies: ordered })
-    toast('Cambios guardados.')
+    setSettingsError(null)
+    updateGroup(group.id, { name, currencies: CURRENCIES.filter((c) => currencies.includes(c)) })
   }
 
   function leave() {
     if (!isSettledUp(me, balances)) {
-      toast('Para salir del grupo primero tienes que quedar al día en todas las monedas.', { kind: 'error' })
+      setLeaveError('Para salir del grupo primero tienes que quedar al día en todas las monedas.')
       return
     }
     if (!window.confirm(`¿Salir del grupo "${group.name}"? Ya no lo vas a ver.`)) return
@@ -56,68 +56,55 @@ export function GroupTab() {
 
   return (
     <>
-      <section className="card" aria-labelledby="members-title">
-        <h2 id="members-title">Personas</h2>
-        <ul className="plain-list">
-          {members.map((m) => (
-            <li key={m.id}>
-              {m.name}
-              {m.id === me && ' (tú)'}
-              {m.id === group.createdBy && <span className="muted"> · creó el grupo</span>}
-            </li>
-          ))}
-        </ul>
-        {others.length > 0 && (
-          <>
-            <h3 className="subhead">Agregar al grupo</h3>
-            <div className="stack">
-              {others.map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    addMember(group.id, u.id)
-                    toast(`${u.name} ahora es parte del grupo.`)
-                  }}
-                >
-                  ＋ Agregar a {u.name}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <p className="muted small">
-          Solo aparecen quienes ya entraron a la app al menos una vez.
-        </p>
-      </section>
+      <BlockTitle>Personas</BlockTitle>
+      <List strong inset>
+        {members.map((m) => (
+          <ListItem
+            key={m.id}
+            title={m.id === me ? `${m.name} (tú)` : m.name}
+            after={m.id === group.createdBy ? 'Creó el grupo' : undefined}
+          />
+        ))}
+        {others.map((u) => (
+          <ListButton key={u.id} onClick={() => addMember(group.id, u.id)}>
+            ＋ Agregar a {u.name}
+          </ListButton>
+        ))}
+      </List>
+      <BlockFooter>Solo aparecen quienes ya entraron a la app al menos una vez.</BlockFooter>
 
-      <form className="card form" onSubmit={saveSettings} aria-labelledby="settings-title">
-        <h2 id="settings-title">Ajustes</h2>
-        <label htmlFor="group-name">Nombre del grupo</label>
-        <input id="group-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-        <span className="label">Monedas</span>
-        <CurrencyPicker multiple label="Monedas del grupo" options={CURRENCIES} value={currencies} onChange={setCurrencies} />
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="btn btn-primary" disabled={!changed}>
-          Guardar cambios
-        </button>
+      <form onSubmit={saveSettings}>
+        <BlockTitle>Ajustes</BlockTitle>
+        <List strong inset>
+          <ListInput
+            label={<label htmlFor="group-name">Nombre del grupo</label>}
+            inputId="group-name"
+            type="text"
+            value={name}
+            maxLength={60}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </List>
+        <BlockTitle>Monedas</BlockTitle>
+        <CurrencyChecklist options={CURRENCIES} value={currencies} onChange={setCurrencies} />
+        {settingsError && <FormError>{settingsError}</FormError>}
+        <div className="mx-4 mt-4">
+          <Button large rounded type="submit" disabled={!changed}>
+            Guardar cambios
+          </Button>
+        </div>
       </form>
 
-      <section className="card danger-zone">
-        <button type="button" className="btn btn-secondary" onClick={leave}>
-          Salir del grupo
-        </button>
+      <BlockTitle>Salir</BlockTitle>
+      <List strong inset>
+        <ListButton onClick={leave}>Salir del grupo</ListButton>
         {group.createdBy === me && (
-          <button type="button" className="btn btn-danger" onClick={remove}>
+          <ListButton onClick={remove} colors={{ textIos: 'text-red-600' }}>
             Borrar el grupo
-          </button>
+          </ListButton>
         )}
-      </section>
+      </List>
+      {leaveError && <FormError>{leaveError}</FormError>}
     </>
   )
 }

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { BlockTitle, Button, Block, List, ListItem } from 'konsta/react'
+import { PlusIcon } from '../../components/icons'
 import type { Entry } from '../../data/types'
 import { splitByShares } from '../../lib/debts'
 import { formatAmount } from '../../lib/money'
@@ -8,50 +9,46 @@ import { useGroupData, type GroupData } from './GroupLayout'
 const monthFmt = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' })
 const dayFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short' })
 
-function EntryRow({ entry, data }: { entry: Entry; data: GroupData }) {
+const Pending = () => <span className="ml-1 rounded bg-amber-100 px-1.5 text-[13px] text-amber-800">Sin enviar</span>
+
+function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
   const { group, name, me } = data
   const date = dayFmt.format(entry.date.toDate())
-  const pending = entry.pending ? <span className="pending">Sin enviar</span> : null
 
   if (entry.kind === 'settlement') {
     return (
-      <li>
-        <Link className="entry settlement" to={`/g/${group.id}/pago/${entry.id}`}>
-          <span className="entry-icon" aria-hidden="true">
-            💸
-          </span>
-          <span className="entry-main">
-            <span className="entry-title">{paymentPhrase(entry.from, entry.to, me, name)}</span>
-            <span className="entry-sub">
-              <span className="nowrap">{date}</span> {pending}
-            </span>
-          </span>
-          <span className="entry-amount">{formatAmount(entry.amount, entry.currency)}</span>
-        </Link>
-      </li>
+      <ListItem
+        link
+        href={`#/g/${group.id}/pago/${entry.id}`}
+        media={<span className="text-[22px]" aria-hidden="true">💸</span>}
+        title={<span className="font-semibold">{paymentPhrase(entry.from, entry.to, me, name)}</span>}
+        after={<span className="money font-semibold text-green-700">{formatAmount(entry.amount, entry.currency)}</span>}
+        subtitle={
+          <>
+            {date}
+            {entry.pending && <Pending />}
+          </>
+        }
+      />
     )
   }
 
   const myShare = splitByShares(entry.amount, entry.shares)[me]
   return (
-    <li>
-      <Link className="entry" to={`/g/${group.id}/gasto/${entry.id}`}>
-        <span className="entry-icon" aria-hidden="true">
-          🧾
-        </span>
-        <span className="entry-main">
-          <span className="entry-title">{entry.title}</span>
-          <span className="entry-sub">
-            {entry.paidBy === me ? 'Pagaste tú' : `Pagó ${name(entry.paidBy)}`} · <span className="nowrap">{date}</span>{' '}
-            {pending}
-          </span>
-        </span>
-        <span className="entry-amount">
-          {formatAmount(entry.amount, entry.currency)}
-          {myShare ? <span className="entry-share">Tu parte: {formatAmount(myShare, entry.currency)}</span> : null}
-        </span>
-      </Link>
-    </li>
+    <ListItem
+      link
+      href={`#/g/${group.id}/gasto/${entry.id}`}
+      media={<span className="text-[22px]" aria-hidden="true">🧾</span>}
+      title={<span className="font-semibold">{entry.title}</span>}
+      after={<span className="money font-semibold text-black">{formatAmount(entry.amount, entry.currency)}</span>}
+      subtitle={
+        <>
+          {entry.paidBy === me ? 'Pagaste tú' : `Pagó ${name(entry.paidBy)}`} · <span className="whitespace-nowrap">{date}</span>
+          {entry.pending && <Pending />}
+        </>
+      }
+      text={myShare ? `Tu parte: ${formatAmount(myShare, entry.currency)}` : undefined}
+    />
   )
 }
 
@@ -70,26 +67,26 @@ export function ExpensesTab() {
 
   return (
     <>
-      <Link className="btn btn-primary btn-add" to={`/g/${group.id}/gasto/nuevo`}>
-        <span aria-hidden="true">＋</span> Agregar gasto
-      </Link>
+      <div className="mx-4 mt-2">
+        <Button large rounded href={`#/g/${group.id}/gasto/nuevo`} className="!gap-2">
+          <PlusIcon /> Agregar gasto
+        </Button>
+      </div>
 
       {entries.length === 0 ? (
-        <section className="card empty">
-          <p>
-            <strong>Todavía no hay gastos.</strong>
-          </p>
-          <p>Toca "Agregar gasto" para anotar el primero.</p>
-        </section>
+        <Block strong inset className="text-center">
+          <p className="font-semibold">Todavía no hay gastos.</p>
+          <p className="mt-1 text-black/60">Toca "Agregar gasto" para anotar el primero.</p>
+        </Block>
       ) : (
         months.map((m) => (
           <section key={m.label} aria-label={m.label}>
-            <h2 className="month">{m.label}</h2>
-            <ul className="entry-list">
+            <BlockTitle component="h2">{m.label}</BlockTitle>
+            <List strong inset>
               {m.items.map((e) => (
-                <EntryRow key={`${e.kind}-${e.id}`} entry={e} data={data} />
+                <EntryItem key={`${e.kind}-${e.id}`} entry={e} data={data} />
               ))}
-            </ul>
+            </List>
           </section>
         ))
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { t } from '../strings'
 
+/** Franja fija mientras no hay internet (es un estado, no un aviso). */
 export function OfflineBanner() {
   const [online, setOnline] = useState(navigator.onLine)
   useEffect(() => {
@@ -15,7 +16,7 @@ export function OfflineBanner() {
   }, [])
   if (online) return null
   return (
-    <div className="offline-banner" role="status">
+    <div className="bg-neutral-700 px-4 py-2 text-center text-[15px] font-semibold text-white" role="status">
       {t.offline}
     </div>
   )

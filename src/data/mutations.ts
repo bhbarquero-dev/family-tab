@@ -3,7 +3,7 @@
 // Importante: con caché local, Firestore aplica el cambio en pantalla al instante,
 // pero la promesa no se resuelve hasta que el servidor lo confirma (y sin conexión
 // puede tardar horas). Por eso las pantallas NO esperan estas promesas para avanzar:
-// llaman a `save(...)`, que solo avisa si el servidor rechaza el cambio.
+// llaman a `save(...)`, que solo muestra un error si el servidor rechaza el cambio.
 import {
   Timestamp,
   arrayUnion,

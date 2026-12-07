@@ -1,7 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { App as KonstaApp, Block, Button, Page, Preloader } from 'konsta/react'
 import { useAuth } from './auth/context'
-import { OfflineBanner } from './components/OfflineBanner'
-import { ToastProvider } from './components/Toast'
+import { SaveErrorProvider } from './components/SaveError'
 import { Groups } from './pages/Groups'
 import { BalancesTab } from './pages/group/BalancesTab'
 import { ExpenseForm } from './pages/group/ExpenseForm'
@@ -20,9 +20,11 @@ function Gate() {
   switch (state.status) {
     case 'loading':
       return (
-        <main className="screen center" aria-busy="true">
-          <p className="lead">{t.loading}</p>
-        </main>
+        <Page>
+          <div className="flex min-h-full items-center justify-center" aria-busy="true" aria-label={t.loading}>
+            <Preloader />
+          </div>
+        </Page>
       )
     case 'signedOut':
       return <Login />
@@ -30,17 +32,21 @@ function Gate() {
       return <NoAccess email={state.user.email ?? ''} />
     case 'error':
       return (
-        <main className="screen center">
-          <p className="error" role="alert">
-            {state.message}
-          </p>
-          <button type="button" className="btn btn-primary" onClick={recheck}>
-            {t.retry}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={signOut}>
-            {t.signOut}
-          </button>
-        </main>
+        <Page>
+          <main className="content flex min-h-full flex-col justify-center gap-3 py-10">
+            <Block strong inset className="!text-red-700" role="alert">
+              {state.message}
+            </Block>
+            <div className="mx-4 space-y-3">
+              <Button large rounded onClick={recheck}>
+                {t.retry}
+              </Button>
+              <Button large rounded clear onClick={signOut}>
+                {t.signOut}
+              </Button>
+            </div>
+          </main>
+        </Page>
       )
     case 'allowed':
       return (
@@ -66,11 +72,12 @@ function Gate() {
 
 export function App() {
   return (
-    <HashRouter>
-      <ToastProvider>
-        <OfflineBanner />
-        <Gate />
-      </ToastProvider>
-    </HashRouter>
+    <KonstaApp theme="ios" safeAreas>
+      <HashRouter>
+        <SaveErrorProvider>
+          <Gate />
+        </SaveErrorProvider>
+      </HashRouter>
+    </KonstaApp>
   )
 }

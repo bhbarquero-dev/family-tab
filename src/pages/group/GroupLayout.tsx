@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
-import { NavLink, Outlet, useMatch, useOutletContext, useParams } from 'react-router-dom'
+import { Outlet, useMatch, useOutletContext, useParams } from 'react-router-dom'
+import { Tabbar, TabbarLink } from 'konsta/react'
 import { useAuth } from '../../auth/context'
-import { Header } from '../../components/Header'
+import { PeopleIcon, ReceiptIcon, ScaleIcon } from '../../components/icons'
+import { Screen } from '../../components/Screen'
 import { LoadError, Loading, NotFound } from '../../components/States'
 import { useExpenses, useGroup, useSettlements, useUsers } from '../../data/hooks'
 import type { Entry, Expense, Group, Settlement } from '../../data/types'
@@ -12,11 +14,10 @@ export type GroupData = {
   group: Group
   expenses: Expense[]
   settlements: Settlement[]
-  /** Gastos y pagos vivos, del más reciente al más antiguo. */
+  /** Gastos y pagos vigentes, del más reciente al más antiguo. */
   entries: Entry[]
   balances: ReturnType<typeof computeBalances>
-  /** Nombre a mostrar; "Tú" para uno mismo si `you` es true. */
-  name: (uid: string, you?: boolean) => string
+  name: (uid: string) => string
   members: { id: string; name: string }[]
 }
 
@@ -24,9 +25,9 @@ export type GroupData = {
 export const useGroupData = () => useOutletContext<GroupData>()
 
 const tabs = [
-  { to: 'gastos', label: 'Gastos', icon: '🧾' },
-  { to: 'saldos', label: 'Saldos', icon: '⚖️' },
-  { to: 'grupo', label: 'Grupo', icon: '👥' },
+  { to: 'gastos', label: 'Gastos', Icon: ReceiptIcon },
+  { to: 'saldos', label: 'Saldos', Icon: ScaleIcon },
+  { to: 'grupo', label: 'Grupo', Icon: PeopleIcon },
 ]
 
 export function GroupLayout() {
@@ -39,15 +40,19 @@ export function GroupLayout() {
   const expenses = useExpenses(gid)
   const settlements = useSettlements(gid)
   const onTab = useMatch('/g/:gid/:tab')
+  const activeTab = onTab?.params.tab
 
   const data = useMemo<GroupData | null>(() => {
     if (group.status !== 'ready' || !group.data) return null
     if (users.status !== 'ready' || expenses.status !== 'ready' || settlements.status !== 'ready') return null
     const names = new Map(users.data.map((u) => [u.id, u.name]))
-    const name = (uid: string, you = false) => (you && uid === me ? 'Tú' : (names.get(uid) ?? 'Persona sin nombre'))
+    const name = (uid: string) => names.get(uid) ?? 'Persona sin nombre'
     const entries: Entry[] = [...expenses.data, ...settlements.data]
       .filter((e) => !e.deletedAt)
-      .sort((a, b) => b.date.toMillis() - a.date.toMillis() || (b.updatedAt?.toMillis() ?? 0) - (a.updatedAt?.toMillis() ?? 0))
+      .sort(
+        (a, b) =>
+          b.date.toMillis() - a.date.toMillis() || (b.updatedAt?.toMillis() ?? 0) - (a.updatedAt?.toMillis() ?? 0),
+      )
     return {
       me,
       group: group.data,
@@ -63,18 +68,13 @@ export function GroupLayout() {
   }, [group, users, expenses, settlements, me])
 
   if (group.status === 'ready' && !group.data) return <NotFound what="Este grupo no existe o ya no eres parte de él." />
-  if ([group, users, expenses, settlements].some((x) => x.status === 'error')) {
+
+  const failed = [group, users, expenses, settlements].some((x) => x.status === 'error')
+  if (failed || !data) {
     return (
-      <main className="screen">
-        <LoadError />
-      </main>
-    )
-  }
-  if (!data) {
-    return (
-      <main className="screen">
-        <Loading />
-      </main>
+      <Screen title="" back={{ to: '/', label: 'Mis grupos' }}>
+        {failed ? <LoadError /> : <Loading />}
+      </Screen>
     )
   }
 
@@ -82,21 +82,27 @@ export function GroupLayout() {
   if (!onTab) return <Outlet context={data} />
 
   return (
-    <div className="with-tabs">
-      <main className="screen">
-        <Header title={data.group.name} back={{ to: '/', label: 'Mis grupos' }} />
-        <Outlet context={data} />
-      </main>
-      <nav className="tabbar" aria-label="Secciones del grupo">
-        {tabs.map((t) => (
-          <NavLink key={t.to} to={`/g/${gid}/${t.to}`} className="tab">
-            <span className="tab-icon" aria-hidden="true">
-              {t.icon}
-            </span>
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
-    </div>
+    <Screen
+      title={data.group.name}
+      back={{ to: '/', label: 'Mis grupos' }}
+      bottom={
+        <nav aria-label="Secciones del grupo">
+          <Tabbar labels icons className="fixed bottom-0 left-0">
+            {tabs.map(({ to, label, Icon }) => (
+              <TabbarLink
+                key={to}
+                active={activeTab === to}
+                linkProps={{ href: `#/g/${gid}/${to}` }}
+                aria-current={activeTab === to ? 'page' : undefined}
+                icon={<Icon />}
+                label={label}
+              />
+            ))}
+          </Tabbar>
+        </nav>
+      }
+    >
+      <Outlet context={data} />
+    </Screen>
   )
 }
