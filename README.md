@@ -79,6 +79,7 @@ En ese modo la pantalla de inicio muestra un recuadro **Modo de prueba** para en
 | `npm test` | Pruebas unitarias |
 | `npm run test:rules` | Prueba `firestore.rules` contra el emulador |
 | `npm run test:e2e` | Pruebas de punta a punta (Playwright) sobre el build, en iPhone y escritorio, con login simulado |
+| `npm run test:e2e:rapido` | Solo el proyecto de escritorio (el más rápido), para iterar. Para otro subconjunto: `npx firebase emulators:exec --only auth,firestore --project demo-family-tab "npx playwright test --last-failed"` (o `-g "nombre"`) |
 | `npm run build` | Compila a `dist/` |
 | `node scripts/make-icons.mjs` | Regenera los íconos desde `scripts/icon.svg` |
 

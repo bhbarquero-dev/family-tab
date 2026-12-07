@@ -35,11 +35,17 @@ jobs:
       - run: npm run test:rules
       - run: npm run build
 
-  # Pruebas de punta a punta (Chromium y WebKit/Safari), en paralelo con lo anterior.
+  # Pruebas de punta a punta, un job por proyecto de Playwright (iPhone Chromium, iPhone
+  # WebKit/Safari y escritorio) en paralelo: cada uno tiene sus propios emuladores.
   # Corre dentro de la imagen oficial de Playwright, que ya trae los navegadores y sus
   # paquetes del sistema: instalarlos en cada corrida tomaba ~8 minutos.
-  e2e:
+  e2e-shard:
+    name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # que cada navegador reporte, aunque otro falle
+      matrix:
+        project: [iphone-chromium, iphone-webkit, escritorio]
     container:
       # ❗ Debe ser la misma versión de @playwright/test que hay en package-lock.json.
       # Si se actualiza Playwright y no esto, las pruebas fallan con "Executable doesn't exist".
@@ -53,15 +59,39 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Caché de los paquetes descargados por npm (no de node_modules: npm ci lo borra igual).
+      - uses: actions/cache@v4
+        with:
+          path: /root/.npm
+          key: npm-e2e-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-e2e-
       - run: npm ci
+      # El JAR del emulador de Firestore se descarga en cada corrida si no se guarda.
+      - name: Versión de firebase-tools
+        id: firebase
+        run: echo "version=$(node -p "require('firebase-tools/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: /root/.cache/firebase/emulators
+          key: firebase-emulators-${{ steps.firebase.outputs.version }}
       - name: Pruebas de punta a punta
-        run: npm run test:e2e
+        run: npx firebase emulators:exec --only auth,firestore --project demo-family-tab "npx playwright test --project=${{ matrix.project }}"
       - name: Guardar reporte si fallan
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: reporte-e2e
+          name: reporte-e2e-${{ matrix.project }}
           path: |
             playwright-report
             test-results
           retention-days: 7
+
+  # La regla de main exige un check llamado exactamente "e2e": este job lo da, y solo
+  # pasa si pasaron todos los proyectos. No cambiarle el nombre sin cambiar la regla.
+  e2e:
+    if: always()
+    needs: e2e-shard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos los proyectos pasaron
+        run: test "${{ needs.e2e-shard.result }}" = success
