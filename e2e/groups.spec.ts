@@ -212,6 +212,8 @@ test.describe('con un grupo de dos', () => {
     await addExpense(page, { title: 'Agua', amount: '4000', paidBy: 'luis' })
     await tap(page, 'Mis grupos')
     await tap(page, 'Mi perfil')
+    // La versión de la app se ve en el perfil (en pruebas no hay versión publicada).
+    await expect(page.getByText(/^Versión de prueba del /)).toBeVisible()
     await page.getByLabel('¿Cómo te llaman en la familia?').fill('Mamá')
     await page.getByRole('button', { name: 'Guardar nombre' }).click()
     await tap(page, 'Mis grupos')

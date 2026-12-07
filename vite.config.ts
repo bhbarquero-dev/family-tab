@@ -41,7 +41,8 @@ export default defineConfig({
     }),
   ],
   define: {
-    // Fecha del build: se muestra en "Mi perfil" para saber qué versión se está usando.
+    // Versión (la pone el deploy, ej. 2026.12.07) y fecha del build; se muestran en "Mi perfil".
+    __APP_VERSION__: JSON.stringify(process.env.VITE_APP_VERSION ?? ''),
     __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()),
   },
   build: {
