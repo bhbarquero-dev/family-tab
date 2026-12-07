@@ -7,7 +7,8 @@ export type UserProfile = { id: string; name: string; photoURL?: string | null }
 export type Group = {
   id: string
   name: string
-  currencies: Currency[]
+  /** Obsoleto: los grupos ya no limitan las monedas. Solo existe en grupos viejos. */
+  currencies?: Currency[]
   memberIds: string[]
   createdBy: string
 }

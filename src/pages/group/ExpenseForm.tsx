@@ -7,7 +7,7 @@ import { Screen } from '../../components/Screen'
 import { FormError, NotFound } from '../../components/States'
 import { dateFromInput, dateToInput, saveExpense, setDeleted } from '../../data/mutations'
 import type { Shares } from '../../lib/debts'
-import { amountToInput, parseAmount, type Currency } from '../../lib/money'
+import { CURRENCIES, amountToInput, lastUsedCurrency, parseAmount, type Currency } from '../../lib/money'
 import { useGroupData } from './GroupLayout'
 
 export function ExpenseForm() {
@@ -17,8 +17,8 @@ export function ExpenseForm() {
   const existing = eid ? expenses.find((e) => e.id === eid && !e.deletedAt) : undefined
 
   const [title, setTitle] = useState(existing?.title ?? '')
-  // Siempre empieza en la moneda principal del grupo: predecible para todos.
-  const [currency, setCurrency] = useState<Currency>(existing?.currency ?? group.currencies[0])
+  // Un gasto nuevo empieza en la moneda del último gasto del grupo (colones si no hay).
+  const [currency, setCurrency] = useState<Currency>(() => existing?.currency ?? lastUsedCurrency(expenses))
   const [amountText, setAmountText] = useState(existing ? amountToInput(existing.amount, existing.currency) : '')
   const [paidBy, setPaidBy] = useState(existing?.paidBy ?? me)
   const [shares, setShares] = useState<Shares>(
@@ -58,6 +58,11 @@ export function ExpenseForm() {
   return (
     <Screen title={existing ? 'Editar gasto' : 'Nuevo gasto'} back={{ to: back, label: 'Volver' }}>
       <form onSubmit={submit} noValidate>
+        <BlockTitle>Moneda</BlockTitle>
+        <div className="mx-4">
+          <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
+        </div>
+
         <List strong inset>
           <ListInput
             label={<label htmlFor="title">¿Qué fue?</label>}
@@ -73,15 +78,6 @@ export function ExpenseForm() {
           <AmountField value={amountText} currency={currency} onChange={setAmountText} error={errors.amount} />
           <ListInput label={<label htmlFor="date">Fecha</label>} inputId="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </List>
-
-        {group.currencies.length > 1 && (
-          <>
-            <BlockTitle>Moneda</BlockTitle>
-            <div className="mx-4">
-              <CurrencySegmented label="Moneda" options={group.currencies} value={currency} onChange={setCurrency} />
-            </div>
-          </>
-        )}
 
         <BlockTitle>¿Quién pagó?</BlockTitle>
         <PersonList label="Quién pagó" people={people} value={paidBy} onChange={setPaidBy} />

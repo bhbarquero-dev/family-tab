@@ -54,7 +54,7 @@ beforeEach(async () => {
     for (const u of [ANA, LUIS, PEPE]) await setDoc(doc(db, 'allowed', u.email), {})
     await setDoc(doc(db, 'groups', GID), {
       name: 'Familia',
-      currencies: ['CRC', 'USD'],
+      currencies: ['CRC'], // grupo viejo: antes cada grupo tenía sus monedas
       memberIds: ['ana', 'luis'],
       createdBy: 'ana',
       createdAt: Timestamp.now(),
@@ -128,12 +128,17 @@ describe('grupos', () => {
     await assertSucceeds(getDocs(query(collection(db, 'groups'), where('memberIds', 'array-contains', 'ana'))))
   })
 
-  it('crear grupo: el creador debe ser miembro y las monedas válidas', async () => {
-    const base = { name: 'Viaje', currencies: ['USD'], memberIds: ['pepe'], createdBy: 'pepe', createdAt: serverTimestamp() }
+  it('crear grupo: sin monedas, y el creador debe ser miembro', async () => {
+    const base = { name: 'Viaje', memberIds: ['pepe'], createdBy: 'pepe', createdAt: serverTimestamp() }
     await assertSucceeds(setDoc(doc(as(PEPE), 'groups', 'g2'), base))
     await assertFails(setDoc(doc(as(PEPE), 'groups', 'g3'), { ...base, memberIds: ['ana'] }))
     await assertFails(setDoc(doc(as(PEPE), 'groups', 'g4'), { ...base, currencies: ['MXN'] }))
     await assertFails(setDoc(doc(as(PEPE), 'groups', 'g5'), { ...base, createdBy: 'ana' }))
+    await assertFails(setDoc(doc(as(PEPE), 'groups', 'g6'), { ...base, extra: true }))
+  })
+
+  it('un grupo viejo (con monedas guardadas) se puede renombrar', async () => {
+    await assertSucceeds(updateDoc(doc(as(LUIS), 'groups', GID), { name: 'Casa' }))
   })
 
   it('un no miembro no puede meterse al grupo', async () => {
@@ -170,8 +175,13 @@ describe('gastos', () => {
     await assertFails(setDoc(ref(db), expense('ana', { amount: '100' })))
   })
 
-  it('rechaza monedas que el grupo no usa', async () => {
-    await assertFails(setDoc(ref(as(ANA)), expense('ana', { currency: 'EUR' })))
+  it('acepta cualquiera de las 3 monedas, aunque un grupo viejo diga otra cosa', async () => {
+    await assertSucceeds(setDoc(ref(as(ANA)), expense('ana', { currency: 'EUR' })))
+    await assertSucceeds(setDoc(ref(as(ANA)), expense('ana', { currency: 'USD', amount: 2550 })))
+  })
+
+  it('rechaza monedas desconocidas', async () => {
+    await assertFails(setDoc(ref(as(ANA)), expense('ana', { currency: 'MXN' })))
   })
 
   it('pagador y participantes deben ser miembros', async () => {
@@ -219,6 +229,11 @@ describe('pagos', () => {
 
   it('un miembro registra un pago válido', async () => {
     await assertSucceeds(setDoc(ref(as(LUIS)), settlement('luis')))
+  })
+
+  it('un pago puede ser en cualquier moneda', async () => {
+    await assertSucceeds(setDoc(ref(as(LUIS)), settlement('luis', { currency: 'EUR', amount: 500 })))
+    await assertFails(setDoc(ref(as(LUIS)), settlement('luis', { currency: 'MXN' })))
   })
 
   it('rechaza pagos a uno mismo o a no miembros', async () => {

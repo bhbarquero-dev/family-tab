@@ -32,37 +32,6 @@ export function CurrencySegmented({
   )
 }
 
-/** Lista de monedas con casillas (crear grupo / ajustes). */
-export function CurrencyChecklist({
-  options,
-  value,
-  onChange,
-}: {
-  options: readonly Currency[]
-  value: Currency[]
-  onChange: (c: Currency[]) => void
-}) {
-  return (
-    <List strong inset>
-      {options.map((c) => (
-        <ListItem
-          key={c}
-          label
-          title={CURRENCY_INFO[c].name}
-          after={<span className="text-[20px] text-black/50">{CURRENCY_INFO[c].symbol}</span>}
-          media={
-            <Checkbox
-              component="div"
-              checked={value.includes(c)}
-              onChange={() => onChange(value.includes(c) ? value.filter((x) => x !== c) : [...value, c])}
-            />
-          }
-        />
-      ))}
-    </List>
-  )
-}
-
 /** Elegir una persona (quién pagó, a quién). Lista con marca ✓, como en Ajustes de iOS. */
 export function PersonList({
   people,

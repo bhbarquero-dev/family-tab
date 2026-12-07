@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amountToInput, formatAmount, parseAmount } from './money'
+import { amountToInput, formatAmount, lastUsedCurrency, parseAmount } from './money'
 
 describe('parseAmount', () => {
   it.each([
@@ -63,5 +63,43 @@ describe('amountToInput', () => {
     }
     expect(amountToInput(1200, 'USD')).toBe('12')
     expect(amountToInput(1205, 'USD')).toBe('12,05')
+  })
+})
+
+describe('lastUsedCurrency', () => {
+  const at = (ms: number) => ({ toMillis: () => ms })
+  it('sin gastos, colones', () => {
+    expect(lastUsedCurrency([])).toBe('CRC')
+  })
+  it('toma la moneda del gasto más reciente', () => {
+    expect(
+      lastUsedCurrency([
+        { currency: 'CRC', updatedAt: at(1) },
+        { currency: 'USD', updatedAt: at(3) },
+        { currency: 'EUR', updatedAt: at(2) },
+      ]),
+    ).toBe('USD')
+  })
+  it('ignora los borrados', () => {
+    expect(
+      lastUsedCurrency([
+        { currency: 'CRC', updatedAt: at(1) },
+        { currency: 'USD', updatedAt: at(3), deletedAt: at(4) },
+      ]),
+    ).toBe('CRC')
+  })
+  it('un gasto sin enviar cuenta como el más nuevo, aunque su hora estimada sea menor', () => {
+    expect(
+      lastUsedCurrency([
+        { currency: 'CRC', updatedAt: at(1003) },
+        { currency: 'USD', updatedAt: at(1000), pending: true },
+      ]),
+    ).toBe('USD')
+    expect(
+      lastUsedCurrency([
+        { currency: 'EUR', updatedAt: null },
+        { currency: 'USD', updatedAt: at(9) },
+      ]),
+    ).toBe('EUR')
   })
 })

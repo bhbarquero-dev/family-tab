@@ -30,14 +30,9 @@ export async function personPage(browser: Browser, options: BrowserContextOption
   return page
 }
 
-export async function createGroup(page: Page, name: string, currencies: string[] = ['Colones']) {
+export async function createGroup(page: Page, name: string) {
   await tap(page, 'Crear grupo')
   await page.getByLabel('Nombre del grupo').fill(name)
-  // Colones viene marcado por defecto.
-  for (const c of ['Colones', 'Dólares', 'Euros']) {
-    const box = page.getByRole('checkbox', { name: c })
-    if ((await box.isChecked()) !== currencies.includes(c)) await box.click()
-  }
   await page.getByRole('button', { name: 'Crear grupo' }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
 }

@@ -1,13 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Block, BlockTitle, Button, Checkbox, List, ListInput, ListItem } from 'konsta/react'
 import { useAuth } from '../auth/context'
-import { CurrencyChecklist } from '../components/pickers'
 import { Screen } from '../components/Screen'
 import { FormError } from '../components/States'
 import { useUsers } from '../data/hooks'
 import { createGroup } from '../data/mutations'
-import { CURRENCIES, type Currency } from '../lib/money'
 
 export function NewGroup() {
   const { state } = useAuth()
@@ -15,22 +13,28 @@ export function NewGroup() {
   const users = useUsers()
   const navigate = useNavigate()
   const [name, setName] = useState('')
-  const [currencies, setCurrencies] = useState<Currency[]>(['CRC'])
   const [picked, setPicked] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Hasta que el servidor confirma la lista de personas no se puede crear el grupo: con
+  // solo la copia local podría faltar gente. Sin conexión, si falla o tras unos segundos,
+  // se usa lo que haya (a los demás se les puede agregar después).
+  const [waitedEnough, setWaitedEnough] = useState(false)
+  useEffect(() => {
+    const t = window.setTimeout(() => setWaitedEnough(true), 4000)
+    return () => window.clearTimeout(t)
+  }, [])
+  const ready =
+    users.status === 'error' ||
+    (users.status === 'ready' && (!users.fromCache || !navigator.onLine || waitedEnough))
   const others = users.status === 'ready' ? users.data.filter((u) => u.id !== me) : []
   const selected = picked ?? others.map((u) => u.id) // por defecto, todos marcados
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    if (!ready) return
     if (!name.trim()) return setError('Escribe un nombre para el grupo.')
-    if (currencies.length === 0) return setError('Elige al menos una moneda.')
-    const gid = createGroup(
-      name,
-      CURRENCIES.filter((c) => currencies.includes(c)),
-      selected,
-    )
+    const gid = createGroup(name, selected)
     navigate(`/g/${gid}/gastos`, { replace: true })
   }
 
@@ -49,11 +53,12 @@ export function NewGroup() {
           />
         </List>
 
-        <BlockTitle>Monedas que van a usar</BlockTitle>
-        <CurrencyChecklist options={CURRENCIES} value={currencies} onChange={setCurrencies} />
-
         <BlockTitle>¿Quiénes participan?</BlockTitle>
-        {others.length === 0 ? (
+        {!ready ? (
+          <Block strong inset className="text-black/60">
+            Cargando personas…
+          </Block>
+        ) : others.length === 0 ? (
           <Block strong inset className="text-black/60">
             Por ahora solo tú. Cuando los demás entren a la app, los puedes agregar desde la pestaña "Grupo".
           </Block>
@@ -80,7 +85,7 @@ export function NewGroup() {
 
         {error && <FormError>{error}</FormError>}
         <div className="mx-4 mt-6">
-          <Button large rounded type="submit">
+          <Button large rounded type="submit" disabled={!ready}>
             Crear grupo
           </Button>
         </div>

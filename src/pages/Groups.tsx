@@ -4,7 +4,6 @@ import { PlusIcon } from '../components/icons'
 import { Screen } from '../components/Screen'
 import { LoadError, Loading } from '../components/States'
 import { useMyGroups } from '../data/hooks'
-import { CURRENCY_INFO } from '../lib/money'
 
 export function Groups() {
   const { state } = useAuth()
@@ -39,9 +38,7 @@ export function Groups() {
                     link
                     href={`#/g/${g.id}/gastos`}
                     title={<span className="text-[19px] font-semibold">{g.name}</span>}
-                    subtitle={`${g.memberIds.length} ${g.memberIds.length === 1 ? 'persona' : 'personas'} · ${g.currencies
-                      .map((c) => CURRENCY_INFO[c].symbol)
-                      .join(' ')}`}
+                    subtitle={`${g.memberIds.length} ${g.memberIds.length === 1 ? 'persona' : 'personas'}`}
                   />
                 ))}
             </List>
