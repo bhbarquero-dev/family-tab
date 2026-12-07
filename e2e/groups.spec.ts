@@ -45,7 +45,7 @@ test.describe('con un grupo de dos', () => {
     await luis.context().close()
     const { signIn } = await import('./helpers')
     await signIn(page, USERS.ana)
-    await createGroup(page, 'Familia', ['Colones', 'Dólares'])
+    await createGroup(page, 'Familia')
   })
 
   test('dividir por partes', async ({ page }) => {
@@ -61,13 +61,22 @@ test.describe('con un grupo de dos', () => {
   })
 
   test('cada moneda lleva sus propios saldos', async ({ page }) => {
-    await addExpense(page, { title: 'Pan', amount: '2000' })
+    const pressed = (name: string) =>
+      expect(page.getByRole('group', { name: 'Moneda' }).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+
+    // El primer gasto del grupo empieza en colones; se pueden usar las 3 monedas.
+    await tap(page, 'Agregar gasto')
+    await pressed('Colones')
+    await fillExpense(page, { title: 'Pan', amount: '2000' })
+    await page.getByRole('button', { name: 'Guardar gasto' }).click()
     await addExpense(page, { title: 'Libro', amount: '10,50', currency: 'Dólares', paidBy: 'luis' })
 
-    // El siguiente gasto vuelve a empezar en colones (no "recuerda" dólares).
+    // El siguiente gasto empieza en la moneda del último (dólares).
     await tap(page, 'Agregar gasto')
-    await expect(page.getByRole('group', { name: 'Moneda' }).getByRole('button', { name: 'Colones' })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('link', { name: 'Volver' }).click()
+    await pressed('Dólares')
+    await fillExpense(page, { title: 'Museo', amount: '8', currency: 'Euros' })
+    await page.getByRole('button', { name: 'Guardar gasto' }).click()
+    await expect(page.getByText('Museo', { exact: true })).toBeVisible()
 
     // Encabezado del mes, con solo la primera letra en mayúscula ("Diciembre de 2026").
     const raw = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' }).format(new Date())
@@ -78,6 +87,8 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByRole('heading', { name: '$ Dólares' })).toBeVisible()
     await expect(page.getByText('luis te debe ₡1 000')).toBeVisible()
     await expect(page.getByText('Le debes $5,25 a luis')).toBeVisible()
+    await expect(page.getByRole('heading', { name: '€ Euros' })).toBeVisible()
+    await expect(page.getByText('luis te debe €4,00')).toBeVisible()
   })
 
   test('editar un gasto', async ({ page }) => {

@@ -6,7 +6,7 @@ import { CurrencySegmented, PersonList } from '../../components/pickers'
 import { Screen } from '../../components/Screen'
 import { FormError, NotFound } from '../../components/States'
 import { dateFromInput, dateToInput, saveSettlement, setDeleted } from '../../data/mutations'
-import { amountToInput, isCurrency, parseAmount, type Currency } from '../../lib/money'
+import { CURRENCIES, amountToInput, isCurrency, parseAmount, type Currency } from '../../lib/money'
 import { useGroupData } from './GroupLayout'
 
 export function SettlementForm() {
@@ -18,7 +18,7 @@ export function SettlementForm() {
 
   const qCurrency = params.get('currency')
   const initialCurrency: Currency =
-    existing?.currency ?? (isCurrency(qCurrency) && group.currencies.includes(qCurrency) ? qCurrency : group.currencies[0])
+    existing?.currency ?? (isCurrency(qCurrency) ? qCurrency : 'CRC')
   const qAmount = Number(params.get('amount'))
   const [currency, setCurrency] = useState<Currency>(initialCurrency)
   const [from, setFrom] = useState(existing?.from ?? params.get('from') ?? me)
@@ -71,14 +71,10 @@ export function SettlementForm() {
         <BlockTitle>¿A quién?</BlockTitle>
         <PersonList label="A quién" people={members.filter((m) => m.id !== from)} value={to} onChange={setTo} />
 
-        {group.currencies.length > 1 && (
-          <>
-            <BlockTitle>Moneda</BlockTitle>
-            <div className="mx-4">
-              <CurrencySegmented label="Moneda" options={group.currencies} value={currency} onChange={setCurrency} />
-            </div>
-          </>
-        )}
+        <BlockTitle>Moneda</BlockTitle>
+        <div className="mx-4">
+          <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
+        </div>
 
         <BlockTitle>Detalle</BlockTitle>
         <List strong inset>

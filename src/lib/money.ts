@@ -75,3 +75,24 @@ export function parseAmount(text: string, currency: Currency): number | null {
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_AMOUNT) return null
   return amount
 }
+
+/**
+ * Moneda con la que empieza un gasto nuevo: la del gasto guardado más
+ * recientemente en el grupo. Sin gastos, colones.
+ *
+ * Los que aún no llegan al servidor cuentan como los más nuevos: su hora es una
+ * estimación local redondeada al segundo y podría quedar "antes" del anterior.
+ */
+export function lastUsedCurrency(
+  items: { currency: Currency; updatedAt: { toMillis(): number } | null; pending?: boolean; deletedAt?: unknown }[],
+): Currency {
+  let best: { currency: Currency; rank: [number, number] } | null = null
+  for (const e of items) {
+    if (e.deletedAt) continue
+    const rank: [number, number] = [e.pending ? 1 : 0, e.updatedAt?.toMillis() ?? Infinity]
+    if (!best || rank[0] > best.rank[0] || (rank[0] === best.rank[0] && rank[1] >= best.rank[1])) {
+      best = { currency: e.currency, rank }
+    }
+  }
+  return best?.currency ?? 'CRC'
+}

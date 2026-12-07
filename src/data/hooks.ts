@@ -48,7 +48,8 @@ function subscribeWithRetry(
   }
 }
 
-export type Loadable<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: T }
+/** `fromCache`: los datos vienen solo de la copia local (el servidor aún no respondió). */
+export type Loadable<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: T; fromCache?: boolean }
 
 function useQuery<T>(q: Query | null, map: (d: QueryDocumentSnapshot) => T, key: string): Loadable<T[]> {
   const [state, setState] = useState<{ key: string; value: Loadable<T[]> }>({ key, value: { status: 'loading' } })
@@ -59,7 +60,7 @@ function useQuery<T>(q: Query | null, map: (d: QueryDocumentSnapshot) => T, key:
         onSnapshot(
           q,
           { includeMetadataChanges: true },
-          (snap) => setState({ key, value: { status: 'ready', data: snap.docs.map(map) } }),
+          (snap) => setState({ key, value: { status: 'ready', data: snap.docs.map(map), fromCache: snap.metadata.fromCache } }),
           onError,
         ),
       (err) => {

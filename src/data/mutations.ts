@@ -56,13 +56,12 @@ export function updateMyName(name: string) {
 
 // ---------- Grupos ----------
 
-export function createGroup(name: string, currencies: Currency[], memberIds: string[]): string {
+export function createGroup(name: string, memberIds: string[]): string {
   const uid = me()
   const ref = doc(collection(db, 'groups'))
   save(
     setDoc(ref, {
       name: name.trim(),
-      currencies,
       memberIds: Array.from(new Set([uid, ...memberIds])),
       createdBy: uid,
       createdAt: serverTimestamp(),
@@ -71,8 +70,8 @@ export function createGroup(name: string, currencies: Currency[], memberIds: str
   return ref.id
 }
 
-export function updateGroup(gid: string, data: { name?: string; currencies?: Currency[] }) {
-  save(updateDoc(doc(db, 'groups', gid), { ...data, ...(data.name ? { name: data.name.trim() } : {}) }))
+export function renameGroup(gid: string, name: string) {
+  save(updateDoc(doc(db, 'groups', gid), { name: name.trim() }))
 }
 
 export function addMember(gid: string, uid: string) {

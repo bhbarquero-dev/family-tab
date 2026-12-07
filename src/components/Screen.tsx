@@ -6,7 +6,7 @@ import { SaveErrorBanner } from './SaveError'
 
 type Props = {
   title: string
-  /** Ruta a la que vuelve "‹ Atrás", con su texto. */
+  /** Ruta a la que vuelve el botón "‹". El texto no se ve; lo lee VoiceOver. */
   back?: { to: string; label: string }
   right?: ReactNode
   children: ReactNode
@@ -24,7 +24,7 @@ export function Screen({ title, back, right, children, bottom }: Props) {
         className="app-navbar"
         large
         transparent
-        left={back && <NavbarBackLink text={back.label} showText onClick={() => navigate(back.to)} />}
+        left={back && <NavbarBackLink showText={false} aria-label={back.label} onClick={() => navigate(back.to)} />}
         right={right}
       />
       <OfflineBanner />

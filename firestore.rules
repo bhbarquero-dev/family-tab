@@ -43,11 +43,11 @@ service cloud.firestore {
     // ---------- Grupos ----------
     match /groups/{gid} {
       function validGroup(d) {
+        // "currencies" solo existe en grupos viejos (antes se elegían monedas por grupo).
         return d.keys().hasOnly(['name', 'currencies', 'memberIds', 'createdBy', 'createdAt'])
-          && d.keys().hasAll(['name', 'currencies', 'memberIds', 'createdBy', 'createdAt'])
+          && d.keys().hasAll(['name', 'memberIds', 'createdBy', 'createdAt'])
           && str(d.name, 1, 60)
-          && d.currencies is list && d.currencies.size() >= 1 && d.currencies.size() <= 3
-          && d.currencies.hasOnly(['CRC', 'USD', 'EUR'])
+          && (!('currencies' in d) || (d.currencies is list && d.currencies.hasOnly(['CRC', 'USD', 'EUR'])))
           && d.memberIds is list && d.memberIds.size() >= 1 && d.memberIds.size() <= 20;
       }
 
@@ -98,7 +98,7 @@ service cloud.firestore {
                                 'createdBy', 'updatedBy', 'updatedAt'])
             && str(d.title, 1, 80)
             && validAmount(d.amount)
-            && d.currency in g.currencies
+            && d.currency in ['CRC', 'USD', 'EUR']
             && d.paidBy in g.memberIds
             && d.shares is map && d.shares.size() >= 1
             && d.shares.keys().hasOnly(g.memberIds)
@@ -121,7 +121,7 @@ service cloud.firestore {
             && d.to in g.memberIds
             && d.from != d.to
             && validAmount(d.amount)
-            && d.currency in g.currencies
+            && d.currency in ['CRC', 'USD', 'EUR']
             && validAudit(d);
         }
         allow read: if isMember();
