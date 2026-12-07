@@ -27,3 +27,16 @@ jobs:
       - run: npm test
       - run: npm run test:rules
       - run: npm run build
+      - name: Instalar navegadores (Chromium y WebKit/Safari)
+        run: npx playwright install --with-deps chromium webkit
+      - name: Pruebas de punta a punta
+        run: npm run test:e2e
+      - name: Guardar reporte si fallan
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-e2e
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

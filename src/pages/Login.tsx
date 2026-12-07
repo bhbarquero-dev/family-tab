@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/context'
 import { GoogleLogo } from '../components/GoogleLogo'
+import { DevSignIn } from '../components/DevSignIn'
 import { InstallGuide } from '../components/InstallGuide'
+import { USE_EMULATORS } from '../firebase/env'
 import { isInAppBrowser, isIOS, isStandalone } from '../platform'
 import { t } from '../strings'
 
@@ -55,6 +57,8 @@ export function Login() {
           )}
         </>
       )}
+
+      {USE_EMULATORS && <DevSignIn />}
     </main>
   )
 }

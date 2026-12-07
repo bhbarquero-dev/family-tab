@@ -53,8 +53,14 @@ npm run dev          # app contra el Firebase real
 ```
 
 ```bash
-npm run dev:emu      # app contra emuladores locales (iniciar antes: npx firebase emulators:start --only auth,firestore)
+npm run dev:emu      # app contra emuladores locales, con login simulado
 ```
+
+### Modo emulador y login simulado
+
+`npm run dev:emu` arranca los emuladores de Firebase (proyecto `demo-family-tab`, nunca toca datos reales), da acceso a `ana@`, `luis@` y `pepe@example.com`, y abre la app.
+
+En ese modo la pantalla de inicio muestra un recuadro **Modo de prueba** para entrar con cualquier correo sin usar Google. Un correo fuera de la lista se rechaza igual que en producción. Ese recuadro y todo su código **no existen en el build de producción**.
 
 | Comando | Qué hace |
 |---|---|
@@ -62,6 +68,7 @@ npm run dev:emu      # app contra emuladores locales (iniciar antes: npx firebas
 | `npm run typecheck` | Revisión de tipos |
 | `npm test` | Pruebas unitarias |
 | `npm run test:rules` | Prueba `firestore.rules` contra el emulador |
+| `npm run test:e2e` | Pruebas de punta a punta (Playwright) sobre el build, en iPhone y escritorio, con login simulado |
 | `npm run build` | Compila a `dist/` |
 | `node scripts/make-icons.mjs` | Regenera los íconos desde `scripts/icon.svg` |
 
@@ -76,4 +83,5 @@ src/
   strings.ts  todos los textos en español
 firestore.rules       reglas de seguridad
 tests/rules/          pruebas de las reglas
+e2e/                  pruebas de punta a punta
 ```
