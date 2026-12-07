@@ -93,3 +93,27 @@ export const expectNoInvisiblePages = (page: Page) => expect(page.locator('.ion-
 /** Toca un botón de la alerta de iOS que está abierta. */
 export const alertButton = (page: Page, name: string) =>
   page.locator('ion-alert').getByRole('button', { name, exact: true })
+
+/**
+ * Empieza a contar las animaciones que se inician en la página (las transiciones de
+ * Ionic usan `element.animate`). Devuelve una función que lee y reinicia la cuenta.
+ */
+export async function countAnimations(page: Page) {
+  await page.evaluate(() => {
+    const w = window as typeof window & { __animations?: number }
+    if (w.__animations !== undefined) return
+    w.__animations = 0
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (...args) {
+      w.__animations!++
+      return animate.apply(this, args)
+    }
+  })
+  return () =>
+    page.evaluate(() => {
+      const w = window as typeof window & { __animations?: number }
+      const n = w.__animations!
+      w.__animations = 0
+      return n
+    })
+}

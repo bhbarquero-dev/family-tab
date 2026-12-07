@@ -48,7 +48,7 @@ Proyecto: `family-tab-5970b`.
 
 Una sola vez: GitHub → *Settings* → *Pages* → *Source*: **GitHub Actions**.
 
-Después, cada cambio que entra a `main` se publica solo, **pero solo si pasan todas las pruebas** (workflow `Pruebas y publicación`, job `publish`). Cada publicación crea un release con la fecha como versión (`v2026.12.07`, `.2` si hay otra ese día), la misma que muestra la app en "Mi perfil". Para volver a publicar a mano: *Actions* → *Pruebas y publicación* → *Run workflow*.
+Después, cada cambio que entra a `main` se publica solo, **pero solo si pasan todas las pruebas** (workflow `Continuous Deployment` en `cd.yml`: corre `Continuous Integration` (`ci.yml`, el mismo check de los PRs) y luego el job `publish`). Cada publicación crea un release con la fecha como versión (`v2026.12.07`, `.2` si hay otra ese día), la misma que muestra la app en "Mi perfil". Para volver a publicar a mano: *Actions* → *Continuous Deployment* → *Run workflow*.
 
 ## Desarrollo
 

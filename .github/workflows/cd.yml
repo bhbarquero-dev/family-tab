@@ -1,4 +1,4 @@
-name: Publicación
+name: Continuous Deployment
 
 # Cada cambio en main: corre las pruebas (ci.yml) y, si pasan, publica y crea el release.
 on:

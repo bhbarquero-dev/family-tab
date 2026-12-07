@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { setupIonicReact } from '@ionic/react'
 import { App } from './App'
 import { AuthProvider } from './auth/AuthContext'
+import { skipAnimationOnNativeBack } from './nav/nativeBack'
 import { isIOS } from './platform'
 
 import '@ionic/react/css/core.css'
@@ -20,6 +21,8 @@ setupIonicReact({
   // instalada): si Ionic también lo hiciera, un solo gesto retrocedería dos pantallas.
   swipeBackEnabled: !isIOS(),
 })
+// Y como iOS ya anima su gesto, ese "atrás" se hace sin la animación de Ionic.
+if (isIOS()) skipAnimationOnNativeBack()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
