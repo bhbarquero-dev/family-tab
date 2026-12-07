@@ -1,17 +1,18 @@
-name: Pruebas
+name: Pruebas y publicación
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # volver a publicar a mano (también corre las pruebas)
 
 permissions:
   contents: read
 
-# Un cambio nuevo en un PR cancela la corrida anterior de ese PR. En main cada commit
-# tiene su propio grupo: nada se cancela ni se salta.
+# Un cambio nuevo en un PR cancela la corrida anterior de ese PR. Fuera de los PRs cada
+# corrida tiene su propio grupo: nada se cancela ni se salta.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -65,3 +66,51 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  # Publicar en GitHub Pages y crear el release, solo desde main y solo si todo pasó.
+  publish:
+    needs: [check, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # crear el release
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Una publicación a la vez y sin cancelar: así dos el mismo día no calculan la misma versión.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # con los tags, para saber qué versiones ya existen
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Calcular versión (fecha de hoy, ej. 2026.12.07)
+        id: version
+        run: echo "version=$(scripts/next-version.sh)" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --generate-notes
