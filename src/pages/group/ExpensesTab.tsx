@@ -1,6 +1,7 @@
 import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonNote } from '@ionic/react'
 import { add } from 'ionicons/icons'
 import type { Entry } from '../../data/types'
+import { categoryInfo, categoryOf } from '../../lib/categories'
 import { splitByShares } from '../../lib/debts'
 import { formatAmount } from '../../lib/money'
 import { paymentPhrase } from '../../lib/phrases'
@@ -39,7 +40,7 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
   return (
     <IonItem routerLink={`/g/${group.id}/gastos/${entry.id}`} detail>
       <span slot="start" className="entry-icon" aria-hidden="true">
-        🧾
+        {categoryInfo(categoryOf(entry)).emoji}
       </span>
       <IonLabel>
         <h2>{entry.title}</h2>

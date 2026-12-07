@@ -6,7 +6,8 @@ import {
 } from '@firebase/rules-unit-testing'
 import { readFileSync } from 'node:fs'
 import { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { CATEGORY_IDS } from '../../src/lib/categories'
 
 let env: RulesTestEnvironment
 
@@ -178,6 +179,19 @@ describe('gastos', () => {
   it('acepta cualquiera de las 3 monedas, aunque un grupo viejo diga otra cosa', async () => {
     await assertSucceeds(setDoc(ref(as(ANA)), expense('ana', { currency: 'EUR' })))
     await assertSucceeds(setDoc(ref(as(ANA)), expense('ana', { currency: 'USD', amount: 2550 })))
+  })
+
+  it('la categoría es opcional y solo de la lista', async () => {
+    const db = as(ANA)
+    await assertSucceeds(setDoc(ref(db, 'e3'), expense('ana', { category: 'salud' })))
+    await assertSucceeds(updateDoc(ref(db, 'e3'), { category: 'otros', updatedBy: 'ana', updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(ref(db, 'e4'), expense('ana', { category: 'casino' })))
+    await assertFails(setDoc(ref(db, 'e4'), expense('ana', { category: 3 })))
+  })
+
+  it('la lista de categorías es la misma que la de la app', () => {
+    const list = readFileSync('firestore.rules', 'utf8').match(/d\.category in \[([^\]]+)\]/)![1]
+    expect([...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1])).toEqual([...CATEGORY_IDS])
   })
 
   it('rechaza monedas desconocidas', async () => {

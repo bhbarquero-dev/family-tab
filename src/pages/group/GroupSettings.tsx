@@ -8,6 +8,7 @@ import { useUsers } from '../../data/hooks'
 import { isSettledUp } from '../../lib/debts'
 import { useVisitKey } from '../../nav/useVisitKey'
 import { GroupScreen, useGroupData } from './groupData'
+import type { Tab } from './GroupTabs'
 
 /** Para borrar hay que escribir el nombre del grupo (sin importar mayúsculas ni espacios). */
 const sameName = (typed: string, name: string) =>
@@ -17,7 +18,7 @@ const sameName = (typed: string, name: string) =>
  * Ajustes del grupo (personas, nombre, salir, borrar). Se abre con el engranaje de
  * arriba a la derecha, dentro de la pestaña donde se tocó: "‹" y el gesto vuelven a ella.
  */
-export function GroupSettings({ tab }: { tab: 'gastos' | 'saldos' }) {
+export function GroupSettings({ tab }: { tab: Tab }) {
   const { gid = '' } = useParams()
   const visit = useVisitKey()
   return (

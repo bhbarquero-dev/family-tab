@@ -1,5 +1,6 @@
 import type { Timestamp } from 'firebase/firestore'
 import type { Shares } from '../lib/debts'
+import type { CategoryId } from '../lib/categories'
 import type { Currency } from '../lib/money'
 
 export type UserProfile = { id: string; name: string; photoURL?: string | null }
@@ -30,6 +31,8 @@ export type Expense = Audit & {
   currency: Currency
   paidBy: string
   shares: Shares
+  /** Solo si una persona corrigió la categoría adivinada por el nombre. */
+  category?: CategoryId
 }
 
 export type Settlement = Audit & {

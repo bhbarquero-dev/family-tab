@@ -1,29 +1,38 @@
 import { useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
-import { IonButton, IonInput, IonItem, IonList } from '@ionic/react'
+import { useLocation, useParams } from 'react-router-dom'
+import { IonButton, IonInput, IonItem, IonList, IonSelect, IonSelectOption } from '@ionic/react'
 import { AmountField } from '../../components/AmountField'
 import { CurrencySegmented, PersonList, ShareList } from '../../components/pickers'
 import { FormError, NotFound } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
 import { dateFromInput, dateToInput, saveExpense, setDeleted } from '../../data/mutations'
+import { CATEGORIES, categoryInfo, guessCategory, isCategoryId, type CategoryId } from '../../lib/categories'
 import type { Shares } from '../../lib/debts'
 import { CURRENCIES, amountToInput, lastUsedCurrency, parseAmount, type Currency } from '../../lib/money'
 import { useGoBack } from '../../nav/useGoBack'
 import { useVisitKey } from '../../nav/useVisitKey'
 import { GroupScreen, useGroupData } from './groupData'
 
+/** Pestaña donde se abrió el formulario (/g/:gid/<pestaña>/…): ahí se vuelve. */
+function useTabRoot() {
+  const { gid = '' } = useParams()
+  const tab = useLocation().pathname.split('/')[3] === 'estadisticas' ? 'estadisticas' : 'gastos'
+  return `/g/${gid}/${tab}`
+}
+
 /** Formulario dentro de la pestaña del grupo. La pantalla es fija mientras carga el grupo. */
 export function ExpenseForm() {
-  const { gid = '', eid } = useParams()
+  const { eid } = useParams()
   const visit = useVisitKey()
+  const back = useTabRoot()
   return (
-    <GroupScreen title={eid ? 'Editar gasto' : 'Nuevo gasto'} back={{ to: `/g/${gid}/gastos`, label: 'Volver' }}>
-      <ExpenseFormBody key={visit} />
+    <GroupScreen title={eid ? 'Editar gasto' : 'Nuevo gasto'} back={{ to: back, label: 'Volver' }}>
+      <ExpenseFormBody key={visit} back={back} />
     </GroupScreen>
   )
 }
 
-function ExpenseFormBody() {
+function ExpenseFormBody({ back }: { back: string }) {
   const { eid } = useParams()
   const { group, expenses, members, me, name } = useGroupData()
   const goBack = useGoBack()
@@ -43,6 +52,9 @@ function ExpenseFormBody() {
     existing?.shares ?? Object.fromEntries(group.memberIds.map((id) => [id, 1])),
   )
   const [date, setDate] = useState(() => dateToInput(existing?.date ?? new Date()))
+  // null = automática según el nombre (lo normal); solo se guarda si alguien la cambia.
+  const [category, setCategory] = useState<CategoryId | null>(existing?.category ?? null)
+  const guessed = categoryInfo(guessCategory(title))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   if (eid && !existing) return <NotFound what="Este gasto ya no existe." />
@@ -51,7 +63,6 @@ function ExpenseFormBody() {
   // Si un gasto viejo incluye a alguien que ya salió del grupo, se muestra igual.
   const extraIds = [...Object.keys(shares), paidBy].filter((id) => !group.memberIds.includes(id))
   const people = [...members, ...Array.from(new Set(extraIds)).map((id) => ({ id, name: name(id) }))]
-  const back = `/g/${group.id}/gastos`
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -63,7 +74,11 @@ function ExpenseFormBody() {
     if (Object.keys(shares).length === 0) errs.shares = 'Marca al menos a una persona.'
     setErrors(errs)
     if (Object.keys(errs).length) return
-    saveExpense(group.id, { title, amount: amount!, currency, paidBy, shares, date: dateFromInput(date) }, existing?.id)
+    saveExpense(
+      group.id,
+      { title, amount: amount!, currency, paidBy, shares, date: dateFromInput(date), category },
+      existing?.id,
+    )
     if (existing) setClosing(existing)
     goBack(back)
   }
@@ -109,6 +124,22 @@ function ExpenseFormBody() {
               value={date}
               onIonInput={(e) => setDate(String(e.detail.value ?? ''))}
             />
+          </IonItem>
+          <IonItem>
+            {/* Opcional: por defecto se adivina por el nombre. */}
+            <IonSelect
+              label="Categoría"
+              interface="action-sheet"
+              interfaceOptions={{ header: 'Categoría' }}
+              cancelText="Cancelar"
+              value={category ?? 'auto'}
+              onIonChange={(e) => setCategory(isCategoryId(e.detail.value) ? e.detail.value : null)}
+            >
+              <IonSelectOption value="auto">{`${guessed.emoji} ${guessed.label} (automática)`}</IonSelectOption>
+              {CATEGORIES.map((c) => (
+                <IonSelectOption key={c.id} value={c.id}>{`${c.emoji} ${c.label}`}</IonSelectOption>
+              ))}
+            </IonSelect>
           </IonItem>
         </IonList>
 
