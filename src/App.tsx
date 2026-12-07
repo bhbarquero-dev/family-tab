@@ -21,7 +21,7 @@ function Gate() {
       return (
         <IonPage>
           <IonContent>
-            <div className="center-screen ion-text-center" aria-busy="true" aria-label={t.loading}>
+            <div className="splash" aria-busy="true" aria-label={t.loading}>
               <IonSpinner />
             </div>
           </IonContent>

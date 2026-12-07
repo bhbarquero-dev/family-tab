@@ -183,6 +183,19 @@ input {
   padding: 2.5rem 0;
 }
 
+/* "Cargando" al abrir: rueda justo en el centro de la pantalla (sin contar márgenes). */
+.splash {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.splash ion-spinner {
+  width: 36px;
+  height: 36px;
+}
+
 /* Segmentado de monedas más alto (más fácil de tocar). */
 .currency-segment {
   margin: 0 16px;
