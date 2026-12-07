@@ -9,12 +9,14 @@ import {
   arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   serverTimestamp,
   setDoc,
   updateDoc,
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/app'
+import type { CategoryId } from '../lib/categories'
 import type { Shares } from '../lib/debts'
 import type { Currency } from '../lib/money'
 
@@ -96,6 +98,8 @@ export type ExpenseInput = {
   paidBy: string
   shares: Shares
   date: Timestamp
+  /** Categoría elegida a mano; null = automática (por el nombre). */
+  category: CategoryId | null
 }
 
 export type SettlementInput = { from: string; to: string; amount: number; currency: Currency; date: Timestamp }
@@ -105,12 +109,18 @@ function stamp(isNew: boolean) {
   return { ...(isNew ? { createdBy: uid } : {}), updatedBy: uid, updatedAt: serverTimestamp() }
 }
 
-export function saveExpense(gid: string, input: ExpenseInput, id?: string) {
+/**
+ * El campo `category` solo existe si alguien corrigió la categoría: los gastos con
+ * categoría automática no lo llevan, así que al mejorar las palabras clave se
+ * recategorizan solos (también los viejos).
+ */
+export function saveExpense(gid: string, { category, ...input }: ExpenseInput, id?: string) {
   const col = collection(db, 'groups', gid, 'expenses')
+  const data = { ...input, title: input.title.trim() }
   if (id) {
-    save(updateDoc(doc(col, id), { ...input, title: input.title.trim(), ...stamp(false) }))
+    save(updateDoc(doc(col, id), { ...data, category: category ?? deleteField(), ...stamp(false) }))
   } else {
-    save(setDoc(doc(col), { ...input, title: input.title.trim(), ...stamp(true) }))
+    save(setDoc(doc(col), { ...data, ...(category ? { category } : {}), ...stamp(true) }))
   }
 }
 

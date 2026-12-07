@@ -274,8 +274,8 @@ test.describe('con un grupo de dos', () => {
   })
 
   test('el engranaje abre los ajustes del grupo y ‹ vuelve a la pestaña', async ({ page }) => {
-    // Grupo ya no es una pestaña: solo Gastos y Saldos.
-    await expect(page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab')).toHaveCount(2)
+    // Grupo ya no es una pestaña: solo Gastos, Saldos y Estadísticas.
+    await expect(page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab')).toHaveCount(3)
     await tab(page, 'Saldos').click()
     await expect(page.getByText('Todo está saldado.')).toBeVisible()
     await tap(page, 'Ajustes del grupo')

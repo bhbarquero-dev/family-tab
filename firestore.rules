@@ -92,13 +92,16 @@ service cloud.firestore {
       match /expenses/{eid} {
         function validExpense(d) {
           let g = group();
-          return d.keys().hasOnly(['title', 'amount', 'currency', 'paidBy', 'shares', 'date',
+          return d.keys().hasOnly(['title', 'amount', 'currency', 'paidBy', 'shares', 'date', 'category',
                                    'createdBy', 'updatedBy', 'updatedAt', 'deletedAt'])
             && d.keys().hasAll(['title', 'amount', 'currency', 'paidBy', 'shares', 'date',
                                 'createdBy', 'updatedBy', 'updatedAt'])
             && str(d.title, 1, 80)
             && validAmount(d.amount)
             && d.currency in ['CRC', 'USD', 'EUR']
+            // Categoría corregida a mano (opcional). Misma lista que src/lib/categories.ts.
+            && (!('category' in d) || d.category in ['super', 'comida', 'transporte', 'casa', 'salud', 'ocio',
+                                                     'viajes', 'educacion', 'ropa', 'mascotas', 'regalos', 'otros'])
             && d.paidBy in g.memberIds
             && d.shares is map && d.shares.size() >= 1
             && d.shares.keys().hasOnly(g.memberIds)

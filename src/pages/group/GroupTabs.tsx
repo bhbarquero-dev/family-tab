@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, useParams } from 'react-router-dom'
 import { IonButton, IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react'
-import { cashOutline, receiptOutline, settingsOutline } from 'ionicons/icons'
+import { cashOutline, receiptOutline, settingsOutline, statsChartOutline } from 'ionicons/icons'
 import { BalancesTab } from './BalancesTab'
 import { ExpenseForm } from './ExpenseForm'
 import { ExpensesTab } from './ExpensesTab'
 import { GroupSettings } from './GroupSettings'
 import { GroupScreen } from './groupData'
 import { SettlementForm } from './SettlementForm'
+import { StatsTab } from './StatsTab'
 
-type Tab = 'gastos' | 'saldos'
+export type Tab = 'gastos' | 'saldos' | 'estadisticas'
 
 /**
  * Pantalla de una pestaña: título = nombre del grupo; "‹" lleva a Mis grupos y el
@@ -28,7 +29,7 @@ const tab = (gid: string, name: Tab, content: ReactNode) => (
   </GroupScreen>
 )
 
-/** Grupo con sus dos pestañas abajo (Gastos, Saldos), como en iOS. */
+/** Grupo con sus pestañas abajo (Gastos, Saldos, Estadísticas), como en iOS. */
 export function GroupTabs() {
   const { gid = '' } = useParams()
   return (
@@ -44,6 +45,10 @@ export function GroupTabs() {
         <Route path="saldos" element={tab(gid, 'saldos', <BalancesTab />)} />
         <Route path="saldos/pago/nuevo" element={<SettlementForm />} />
         <Route path="saldos/ajustes" element={<GroupSettings tab="saldos" />} />
+        <Route path="estadisticas" element={tab(gid, 'estadisticas', <StatsTab />)} />
+        <Route path="estadisticas/ajustes" element={<GroupSettings tab="estadisticas" />} />
+        {/* Desde una categoría se abre el gasto para corregirle la categoría. */}
+        <Route path="estadisticas/:eid" element={<ExpenseForm />} />
         {/* Antes "Grupo" era una pestaña: los enlaces viejos llevan a los ajustes. */}
         <Route path="grupo" element={<Navigate to={`/g/${gid}/gastos/ajustes`} replace />} />
         <Route index element={<Navigate to={`/g/${gid}/gastos`} replace />} />
@@ -56,6 +61,10 @@ export function GroupTabs() {
         <IonTabButton tab="saldos" href={`/g/${gid}/saldos`}>
           <IonIcon icon={cashOutline} aria-hidden="true" />
           <IonLabel>Saldos</IonLabel>
+        </IonTabButton>
+        <IonTabButton tab="estadisticas" href={`/g/${gid}/estadisticas`}>
+          <IonIcon icon={statsChartOutline} aria-hidden="true" />
+          <IonLabel>Estadísticas</IonLabel>
         </IonTabButton>
       </IonTabBar>
     </IonTabs>
