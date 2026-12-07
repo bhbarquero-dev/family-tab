@@ -35,12 +35,5 @@ export const t = {
     skip: 'Ahora no, seguir en Safari',
   },
 
-  home: {
-    hello: (name: string) => `Hola, ${name}`,
-    comingSoon: 'Muy pronto aquí verás tus grupos y gastos.',
-    loginOk: 'Inicio de sesión correcto.',
-    mode: (standalone: boolean) => (standalone ? 'Abierta como app instalada' : 'Abierta en el navegador'),
-  },
-
   offline: 'Sin conexión. Tus cambios se guardarán al reconectar.',
 }

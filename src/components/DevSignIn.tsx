@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
+import { BlockFooter, BlockTitle, Button, List, ListInput } from 'konsta/react'
 import { signInAsTestUser } from '../firebase/app'
 
-/** Panel de login simulado. Solo se muestra con emuladores (desarrollo y CI). */
+/** Login simulado. Solo se muestra con emuladores (desarrollo y CI). */
 export function DevSignIn() {
   const [email, setEmail] = useState('ana@example.com')
   const [error, setError] = useState<string | null>(null)
@@ -17,19 +18,24 @@ export function DevSignIn() {
   }
 
   return (
-    <form className="card dev-signin" onSubmit={submit} aria-label="Login de prueba">
-      <h2>Modo de prueba</h2>
-      <p className="muted">Emuladores activos. Entra con cualquier correo sin usar Google.</p>
-      <label htmlFor="dev-email">Correo</label>
-      <input id="dev-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <button type="submit" className="btn btn-secondary">
-        Entrar como usuario de prueba
-      </button>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+    <form onSubmit={submit} aria-label="Login de prueba" className="text-left">
+      <BlockTitle>Modo de prueba</BlockTitle>
+      <List strong inset>
+        <ListInput
+          label={<label htmlFor="dev-email">Correo</label>}
+          inputId="dev-email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          error={error ?? undefined}
+        />
+      </List>
+      <BlockFooter>Emuladores activos. Entra con cualquier correo sin usar Google.</BlockFooter>
+      <div className="mx-4 mt-3">
+        <Button large rounded tonal type="submit">
+          Entrar como usuario de prueba
+        </Button>
+      </div>
     </form>
   )
 }

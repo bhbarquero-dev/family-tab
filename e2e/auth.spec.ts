@@ -1,31 +1,15 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { USERS, allow, disallow, listDocuments, resetEmulators } from './emulator'
+import { signIn } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
   await allow(USERS.ana, USERS.luis)
 })
 
-/** En Safari de iPhone primero aparece la guía de instalación; se salta. */
-async function openLogin(page: Page) {
-  await page.goto('./')
-  const skip = page.getByRole('button', { name: 'Ahora no, seguir en Safari' })
-  const google = page.getByRole('button', { name: 'Entrar con Google' })
-  await expect(skip.or(google)).toBeVisible()
-  if (await skip.isVisible()) await skip.click()
-  await expect(google).toBeVisible()
-}
-
-async function signIn(page: Page, email: string) {
-  await openLogin(page)
-  await page.getByLabel('Correo').fill(email)
-  await page.getByRole('button', { name: 'Entrar como usuario de prueba' }).click()
-}
-
 test('un usuario permitido entra y se crea su perfil', async ({ page }) => {
   await signIn(page, USERS.ana)
-  await expect(page.getByRole('heading', { name: 'Hola, ana' })).toBeVisible()
-  await expect(page.getByText('Inicio de sesión correcto.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
 
   const users = await listDocuments('users')
   expect(users.map((u) => u.fields.name.stringValue)).toEqual(['ana'])
@@ -33,11 +17,13 @@ test('un usuario permitido entra y se crea su perfil', async ({ page }) => {
 
 test('la sesión se mantiene al recargar y se puede cerrar', async ({ page }) => {
   await signIn(page, USERS.luis)
-  await expect(page.getByRole('heading', { name: 'Hola, luis' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Hola, luis' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
 
+  await page.getByRole('link', { name: 'Mi perfil' }).or(page.getByRole('button', { name: 'Mi perfil' })).first().click()
+  await expect(page.getByText(USERS.luis)).toBeVisible()
   await page.getByRole('button', { name: 'Cerrar sesión' }).click()
   await expect(page.getByRole('button', { name: 'Entrar con Google' })).toBeVisible()
 })
@@ -54,7 +40,7 @@ test('un correo fuera de la lista no tiene acceso', async ({ page }) => {
 
 test('quitar a alguien de la lista le corta el acceso al volver a abrir', async ({ page }) => {
   await signIn(page, USERS.ana)
-  await expect(page.getByRole('heading', { name: 'Hola, ana' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
 
   await disallow(USERS.ana)
   await page.reload()

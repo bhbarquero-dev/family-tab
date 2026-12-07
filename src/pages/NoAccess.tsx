@@ -1,17 +1,22 @@
+import { Block, Button, Page } from 'konsta/react'
 import { useAuth } from '../auth/context'
 import { t } from '../strings'
 
 export function NoAccess({ email }: { email: string }) {
   const { signOut } = useAuth()
   return (
-    <main className="screen center">
-      <section className="card warning" role="alert">
-        <h1>{t.noAccessTitle}</h1>
-        <p>{t.noAccessBody(email)}</p>
-      </section>
-      <button type="button" className="btn btn-primary" onClick={signOut}>
-        {t.useOtherAccount}
-      </button>
-    </main>
+    <Page>
+      <main className="content flex min-h-full flex-col justify-center py-10">
+        <h1 className="mx-4 text-[28px] font-bold">{t.noAccessTitle}</h1>
+        <Block strong inset role="alert">
+          <p>{t.noAccessBody(email)}</p>
+        </Block>
+        <div className="mx-4">
+          <Button large onClick={signOut}>
+            {t.useOtherAccount}
+          </Button>
+        </div>
+      </main>
+    </Page>
   )
 }
