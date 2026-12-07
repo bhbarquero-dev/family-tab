@@ -1,4 +1,4 @@
-name: Pruebas
+name: Continuous Integration
 
 # Revisa cada PR (sin publicar). cd.yml también la usa antes de publicar desde main.
 on:
