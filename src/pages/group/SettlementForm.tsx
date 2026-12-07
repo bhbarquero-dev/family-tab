@@ -8,14 +8,16 @@ import { useConfirm } from '../../components/useConfirm'
 import { dateFromInput, dateToInput, saveSettlement, setDeleted } from '../../data/mutations'
 import { CURRENCIES, amountToInput, isCurrency, parseAmount, type Currency } from '../../lib/money'
 import { useGoBack } from '../../nav/useGoBack'
+import { useVisitKey } from '../../nav/useVisitKey'
 import { GroupScreen, useGroupData } from './groupData'
 
-/** Formulario a pantalla completa (sin pestañas). La pantalla es fija mientras carga el grupo. */
+/** Formulario dentro de la pestaña del grupo. La pantalla es fija mientras carga el grupo. */
 export function SettlementForm() {
   const { gid = '', sid } = useParams()
+  const visit = useVisitKey()
   return (
     <GroupScreen title={sid ? 'Editar pago' : 'Registrar pago'} back={{ to: sid ? `/g/${gid}/gastos` : `/g/${gid}/saldos`, label: 'Volver' }}>
-      <SettlementFormBody />
+      <SettlementFormBody key={visit} />
     </GroupScreen>
   )
 }

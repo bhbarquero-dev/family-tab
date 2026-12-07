@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { USERS, allow, resetEmulators } from './emulator'
-import { addExpense, alertButton, expectNoInvisiblePages, createGroup, currencyTab, fillExpense, personPage, tab, tap } from './helpers'
+import { addExpense, alertButton, expectNoInvisiblePages, createGroup, currencyTab, field, fillExpense, personPage, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
@@ -35,7 +35,7 @@ test('flujo completo entre dos personas: gasto, deuda y pago', async ({ browser,
   await expect(luis.getByText('Le debes ₡6 000 a ana')).toBeVisible()
 
   await tap(luis, 'Marcar como pagado')
-  await expect(luis.getByLabel('¿Cuánto?')).toHaveValue('6000')
+  await expect(field(luis, '¿Cuánto?')).toHaveValue('6000')
   await luis.getByRole('button', { name: 'Guardar pago' }).click()
   await expect(luis.getByText('Todo está saldado.')).toBeVisible()
 
@@ -76,9 +76,10 @@ test.describe('con un grupo de dos', () => {
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
     await addExpense(page, { title: 'Libro', amount: '10,50', currency: 'Dólares', paidBy: 'luis' })
 
-    // El siguiente gasto empieza en la moneda del último (dólares).
+    // El siguiente gasto empieza en la moneda del último (dólares), con el formulario limpio.
     await tap(page, 'Agregar gasto')
     await pressed('Dólares')
+    await expect(field(page, '¿Qué fue?')).toHaveValue('')
     await fillExpense(page, { title: 'Museo', amount: '8', currency: 'Euros' })
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
     await expect(page.getByText('Museo', { exact: true })).toBeVisible()
@@ -141,6 +142,46 @@ test.describe('con un grupo de dos', () => {
     // En las pestañas, ‹ lleva a Mis grupos (no a la pestaña vista antes).
     await tap(page, 'Mis grupos')
     await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
+  })
+
+  test('deslizar desde el borde vuelve a la lista, no a Mis grupos (app instalada)', async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== 'chromium' || !isMobile, 'el gesto táctil se simula con Chromium')
+    // Como la app instalada en el iPhone (en Safari el gesto lo hace el propio navegador).
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }))
+    await page.reload()
+    await addExpense(page, { title: 'Pan', amount: '1000' })
+    await tap(page, /Pan/)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await page.waitForTimeout(500)
+
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: string, x: number) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 400 }] })
+    /** Arrastra desde el borde hasta `to`; si `back`, regresa un poco antes de soltar (cancela). */
+    const swipe = async (to: number, back = false) => {
+      await touch('touchStart', 3)
+      for (let x = 10; x <= to; x += 10) {
+        await touch('touchMove', x)
+        await page.waitForTimeout(16)
+      }
+      if (back) for (let x = to - 5; x >= to - 30; x -= 5) {
+        await touch('touchMove', x)
+        await page.waitForTimeout(16)
+      }
+      await touch('touchEnd', to)
+      await page.waitForTimeout(800)
+    }
+
+    // Si se arrepiente a medio gesto, se queda en el formulario con lo escrito.
+    await field(page, '¿Qué fue?').fill('Pan integral')
+    await swipe(120, true)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await expect(field(page, '¿Qué fue?')).toHaveValue('Pan integral')
+
+    // Un gesto completo vuelve a la lista del grupo (sin guardar el cambio).
+    await swipe(370)
+    await expect(page).toHaveURL(/#\/g\/[^/]+\/gastos$/)
+    await expect(page.getByText('Pan', { exact: true }).filter({ visible: true })).toBeVisible()
   })
 
   test('crear un grupo lleva directo al grupo, sin avisos', async ({ page }) => {

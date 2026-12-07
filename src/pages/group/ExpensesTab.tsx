@@ -17,7 +17,7 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
 
   if (entry.kind === 'settlement') {
     return (
-      <IonItem routerLink={`/pago/${group.id}/${entry.id}`} detail>
+      <IonItem routerLink={`/g/${group.id}/gastos/pago/${entry.id}`} detail>
         <span slot="start" className="entry-icon" aria-hidden="true">
           💸
         </span>
@@ -37,7 +37,7 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
 
   const myShare = splitByShares(entry.amount, entry.shares)[me]
   return (
-    <IonItem routerLink={`/gasto/${group.id}/${entry.id}`} detail>
+    <IonItem routerLink={`/g/${group.id}/gastos/${entry.id}`} detail>
       <span slot="start" className="entry-icon" aria-hidden="true">
         🧾
       </span>
@@ -72,7 +72,7 @@ export function ExpensesTab() {
   return (
     <>
       <div className="actions" style={{ marginTop: 8 }}>
-        <IonButton expand="block" shape="round" routerLink={`/gasto/${group.id}/nuevo`}>
+        <IonButton expand="block" shape="round" routerLink={`/g/${group.id}/gastos/nuevo`}>
           <IonIcon slot="start" icon={add} aria-hidden="true" />
           Agregar gasto
         </IonButton>

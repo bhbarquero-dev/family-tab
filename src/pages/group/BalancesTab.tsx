@@ -43,7 +43,7 @@ export function BalancesTab() {
                       shape="round"
                       fill="solid"
                       className="mark-paid"
-                      routerLink={`/pago/${group.id}/nuevo?from=${t.from}&to=${t.to}&currency=${currency}&amount=${t.amount}`}
+                      routerLink={`/g/${group.id}/saldos/pago/nuevo?from=${t.from}&to=${t.to}&currency=${currency}&amount=${t.amount}`}
                     >
                       Marcar como pagado
                     </IonButton>
@@ -71,7 +71,7 @@ export function BalancesTab() {
         )
       })}
       <div className="actions">
-        <IonButton expand="block" shape="round" fill="outline" routerLink={`/pago/${group.id}/nuevo`}>
+        <IonButton expand="block" shape="round" fill="outline" routerLink={`/g/${group.id}/saldos/pago/nuevo`}>
           Registrar otro pago
         </IonButton>
       </div>

@@ -5,9 +5,7 @@ import { useAuth } from './auth/context'
 import { SaveErrorProvider } from './components/SaveError'
 import { AppUpdateProvider } from './pwa/AppUpdate'
 import { Groups } from './pages/Groups'
-import { ExpenseForm } from './pages/group/ExpenseForm'
 import { GroupTabs } from './pages/group/GroupTabs'
-import { SettlementForm } from './pages/group/SettlementForm'
 import { Login } from './pages/Login'
 import { NewGroup } from './pages/NewGroup'
 import { NoAccess } from './pages/NoAccess'
@@ -58,11 +56,6 @@ function Gate() {
           <Route path="/perfil" element={<Profile />} />
           <Route path="/nuevo-grupo" element={<NewGroup />} />
           {/* Formularios: pantalla completa, sin pestañas (como en iOS). */}
-          {/* Fuera de /g/:gid/... porque esa ruta (con *) es de las pestañas. */}
-          <Route path="/gasto/:gid/nuevo" element={<ExpenseForm />} />
-          <Route path="/gasto/:gid/:eid" element={<ExpenseForm />} />
-          <Route path="/pago/:gid/nuevo" element={<SettlementForm />} />
-          <Route path="/pago/:gid/:sid" element={<SettlementForm />} />
           <Route path="/g/:gid/*" element={<GroupTabs />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </IonRouterOutlet>
