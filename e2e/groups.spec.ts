@@ -135,8 +135,10 @@ test.describe('con un grupo de dos', () => {
     await tap(page, 'Volver')
     await expect(page.getByRole('heading', { name: 'Familia' })).toBeVisible()
     await expect(page.getByText('Todavía no hay gastos.')).toBeVisible()
-    // Los "atrás" de la app sí se animan (también en iPhone).
-    expect(await animations()).toBeGreaterThan(0)
+    // Los "atrás" de la app sí se animan (también en iPhone). La pantalla anterior se ve
+    // un instante antes de que Ionic empiece a animar, así que se espera a que empiece.
+    let started = 0
+    await expect.poll(async () => (started += await animations())).toBeGreaterThan(0)
     await expectNoInvisiblePages(page)
     // Cambiar de pestaña después de volver muestra la pestaña (no una pantalla vacía).
     await tab(page, 'Saldos').click()
@@ -191,6 +193,9 @@ test.describe('con un grupo de dos', () => {
     await page.evaluate(() => history.back())
     await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
     await expectNoInvisiblePages(page)
+    // Ionic empieza a animar un instante después de mostrar la pantalla: se le da tiempo
+    // de sobra para que, si fuera a animar, ya lo haya hecho.
+    await page.waitForTimeout(1000)
     expect(await animations()).toBe(0)
 
     // Y se puede volver a entrar al grupo (una sola pantalla del grupo, no duplicada) y al gasto.
