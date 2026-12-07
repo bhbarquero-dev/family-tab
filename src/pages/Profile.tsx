@@ -7,6 +7,7 @@ import { updateMyName } from '../data/mutations'
 import { isStandalone } from '../platform'
 
 const builtAt = new Date(__APP_BUILT_AT__).toLocaleString('es-CR', { dateStyle: 'long', timeStyle: 'short' })
+const versionText = __APP_VERSION__ ? `Versión ${__APP_VERSION__}` : `Versión de prueba del ${builtAt}`
 
 export function Profile() {
   const { state, signOut } = useAuth()
@@ -59,7 +60,7 @@ export function Profile() {
           {isStandalone() ? 'Usando la app instalada.' : 'Usando el navegador.'}
         </p>
       </div>
-      <p className="footnote">Versión del {builtAt}</p>
+      <p className="footnote">{versionText}</p>
       <div className="actions">
         <IonButton expand="block" shape="round" fill="outline" color="danger" onClick={signOut}>
           Cerrar sesión

@@ -184,6 +184,16 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByText('Pan', { exact: true }).filter({ visible: true })).toBeVisible()
   })
 
+  test('cambiar de pestaña a medio formulario no borra lo escrito', async ({ page }) => {
+    await tap(page, 'Agregar gasto')
+    await field(page, '¿Qué fue?').fill('Farmacia')
+    await tab(page, 'Saldos').click()
+    await expect(page.getByText('Todo está saldado.')).toBeVisible()
+    await tab(page, 'Gastos').click()
+    await expect(page.getByRole('heading', { name: 'Nuevo gasto' })).toBeVisible()
+    await expect(field(page, '¿Qué fue?')).toHaveValue('Farmacia')
+  })
+
   test('crear un grupo lleva directo al grupo, sin avisos', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Familia' })).toBeVisible()
     await expect(page.getByText(/Grupo creado/)).toHaveCount(0)
@@ -212,6 +222,8 @@ test.describe('con un grupo de dos', () => {
     await addExpense(page, { title: 'Agua', amount: '4000', paidBy: 'luis' })
     await tap(page, 'Mis grupos')
     await tap(page, 'Mi perfil')
+    // La versión de la app se ve en el perfil (en pruebas no hay versión publicada).
+    await expect(page.getByText(/^Versión de prueba del /)).toBeVisible()
     await page.getByLabel('¿Cómo te llaman en la familia?').fill('Mamá')
     await page.getByRole('button', { name: 'Guardar nombre' }).click()
     await tap(page, 'Mis grupos')
