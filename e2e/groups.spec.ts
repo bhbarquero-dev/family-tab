@@ -1,10 +1,15 @@
 import { expect, test } from '@playwright/test'
 import { USERS, allow, resetEmulators } from './emulator'
-import { addExpense, createGroup, fillExpense, personPage, tab, tap } from './helpers'
+import { addExpense, alertButton, expectNoInvisiblePages, createGroup, currencyTab, fillExpense, personPage, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
   await allow(USERS.ana, USERS.luis)
+})
+
+// Al terminar cada prueba, ninguna pantalla debe haber quedado transparente.
+test.afterEach(async ({ page }) => {
+  await expectNoInvisiblePages(page)
 })
 
 test('flujo completo entre dos personas: gasto, deuda y pago', async ({ browser, contextOptions, viewport, isMobile, userAgent, hasTouch, deviceScaleFactor }) => {
@@ -62,7 +67,7 @@ test.describe('con un grupo de dos', () => {
 
   test('cada moneda lleva sus propios saldos', async ({ page }) => {
     const pressed = (name: string) =>
-      expect(page.getByRole('group', { name: 'Moneda' }).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+      expect(currencyTab(page, name)).toHaveAttribute('aria-selected', 'true')
 
     // El primer gasto del grupo empieza en colones; se pueden usar las 3 monedas.
     await tap(page, 'Agregar gasto')
@@ -107,16 +112,35 @@ test.describe('con un grupo de dos', () => {
     await addExpense(page, { title: 'Farmacia', amount: '3000' })
     await page.getByText('Farmacia', { exact: true }).click()
 
-    // Si cancela, no se borra.
-    page.once('dialog', (d) => d.dismiss())
+    // Pregunta con una alerta de iOS; si cancela, no se borra.
     await page.getByRole('button', { name: 'Borrar gasto' }).click()
-    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await expect(page.locator('ion-alert')).toContainText('¿Borrar el gasto "Farmacia"?')
+    await alertButton(page, 'Cancelar').click()
+    await expect(page.locator('ion-alert')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Borrar gasto' })).toBeVisible()
 
-    page.once('dialog', (d) => d.accept())
     await page.getByRole('button', { name: 'Borrar gasto' }).click()
+    await alertButton(page, 'Borrar').click()
     await expect(page.getByText('Farmacia', { exact: true })).toHaveCount(0)
     await expect(page.getByText('Todavía no hay gastos.')).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: /borrado/i })).toHaveCount(0)
+  })
+
+  test('el botón ‹ vuelve a la pantalla anterior', async ({ page }) => {
+    await tap(page, 'Agregar gasto')
+    await expect(page.getByRole('heading', { name: 'Nuevo gasto' })).toBeVisible()
+    await expectNoInvisiblePages(page)
+    await tap(page, 'Volver')
+    await expect(page.getByRole('heading', { name: 'Familia' })).toBeVisible()
+    await expect(page.getByText('Todavía no hay gastos.')).toBeVisible()
+    await expectNoInvisiblePages(page)
+    // Cambiar de pestaña después de volver muestra la pestaña (no una pantalla vacía).
+    await tab(page, 'Saldos').click()
+    await expect(page.getByText('Todo está saldado.')).toBeVisible()
+    await expectNoInvisiblePages(page)
+    // En las pestañas, ‹ lleva a Mis grupos (no a la pestaña vista antes).
+    await tap(page, 'Mis grupos')
+    await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
   })
 
   test('crear un grupo lleva directo al grupo, sin avisos', async ({ page }) => {
@@ -145,19 +169,19 @@ test.describe('con un grupo de dos', () => {
 
   test('cambiar el apodo se ve en los gastos', async ({ page }) => {
     await addExpense(page, { title: 'Agua', amount: '4000', paidBy: 'luis' })
-    await page.getByRole('link', { name: 'Mis grupos' }).click()
+    await tap(page, 'Mis grupos')
     await tap(page, 'Mi perfil')
     await page.getByLabel('¿Cómo te llaman en la familia?').fill('Mamá')
     await page.getByRole('button', { name: 'Guardar nombre' }).click()
-    await page.getByRole('link', { name: 'Mis grupos' }).click()
-    await page.getByRole('link', { name: /Familia/ }).click()
+    await tap(page, 'Mis grupos')
+    await tap(page, /Familia/)
     await tab(page, 'Grupo').click()
     await expect(page.getByText('Mamá (tú)')).toBeVisible()
   })
 
   test('sin conexión: el gasto se guarda y se envía al volver', async ({ page, context }) => {
     await context.setOffline(true)
-    await expect(page.getByText('Sin conexión. Tus cambios se guardarán al reconectar.')).toBeVisible()
+    await expect(page.getByText('Sin conexión. Tus cambios se guardarán al reconectar.').filter({ visible: true })).toBeVisible()
     await addExpense(page, { title: 'Taxi', amount: '2500' })
     await expect(page.getByText('Sin enviar')).toBeVisible()
 

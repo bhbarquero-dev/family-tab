@@ -1,7 +1,7 @@
-import { ListInput } from 'konsta/react'
+import { IonInput } from '@ionic/react'
 import { CURRENCY_INFO, type Currency } from '../lib/money'
 
-/** Campo de monto: símbolo de la moneda, teclado numérico y número grande. */
+/** Campo de monto: símbolo de la moneda, teclado numérico y número grande. Va dentro de un IonItem. */
 export function AmountField({
   value,
   currency,
@@ -17,19 +17,22 @@ export function AmountField({
 }) {
   const { symbol, decimals } = CURRENCY_INFO[currency]
   return (
-    <ListInput
-      label={<label htmlFor="amount">¿Cuánto?</label>}
-      inputId="amount"
+    <IonInput
+      className={`amount-input${error ? ' ion-invalid ion-touched' : ''}`}
+      label="¿Cuánto?"
+      labelPlacement="stacked"
       type="text"
-      inputMode={decimals ? 'decimal' : 'numeric'}
-      autoComplete="off"
+      inputmode={decimals ? 'decimal' : 'numeric'}
+      autocomplete="off"
       placeholder={decimals ? '0,00' : '0'}
       value={value}
-      onChange={(e) => onChange(e.target.value)}
-      media={<span className="text-[24px] font-semibold text-black/50">{symbol}</span>}
-      inputClassName="!text-[26px] !font-semibold"
-      error={error}
-      info={info}
-    />
+      onIonInput={(e) => onChange(String(e.detail.value ?? ''))}
+      errorText={error}
+      helperText={info}
+    >
+      <span slot="start" className="amount-symbol" aria-hidden="true">
+        {symbol}
+      </span>
+    </IonInput>
   )
 }

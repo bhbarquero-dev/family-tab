@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Block, BlockTitle, Button, Checkbox, List, ListInput, ListItem } from 'konsta/react'
+import { IonButton, IonCheckbox, IonInput, IonItem, IonList, useIonRouter } from '@ionic/react'
 import { useAuth } from '../auth/context'
 import { Screen } from '../components/Screen'
 import { FormError } from '../components/States'
@@ -11,7 +10,7 @@ export function NewGroup() {
   const { state } = useAuth()
   const me = state.status === 'allowed' ? state.user.uid : ''
   const users = useUsers()
-  const navigate = useNavigate()
+  const router = useIonRouter()
   const [name, setName] = useState('')
   const [picked, setPicked] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -35,59 +34,57 @@ export function NewGroup() {
     if (!ready) return
     if (!name.trim()) return setError('Escribe un nombre para el grupo.')
     const gid = createGroup(name, selected)
-    navigate(`/g/${gid}/gastos`, { replace: true })
+    router.push(`/g/${gid}/gastos`, 'root', 'replace')
   }
 
   return (
     <Screen title="Nuevo grupo" back={{ to: '/', label: 'Mis grupos' }}>
       <form onSubmit={submit} noValidate>
-        <List strong inset>
-          <ListInput
-            label={<label htmlFor="group-name">Nombre del grupo</label>}
-            inputId="group-name"
-            type="text"
-            placeholder="Ejemplo: Casa"
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </List>
+        <IonList inset>
+          <IonItem>
+            <IonInput
+              label="Nombre del grupo"
+              labelPlacement="stacked"
+              type="text"
+              placeholder="Ejemplo: Casa"
+              value={name}
+              maxlength={60}
+              onIonInput={(e) => setName(String(e.detail.value ?? ''))}
+            />
+          </IonItem>
+        </IonList>
 
-        <BlockTitle>¿Quiénes participan?</BlockTitle>
+        <h2 className="section-title">¿Quiénes participan?</h2>
         {!ready ? (
-          <Block strong inset className="text-black/60">
-            Cargando personas…
-          </Block>
+          <div className="card muted">Cargando personas…</div>
         ) : others.length === 0 ? (
-          <Block strong inset className="text-black/60">
+          <div className="card muted">
             Por ahora solo tú. Cuando los demás entren a la app, los puedes agregar desde la pestaña "Grupo".
-          </Block>
+          </div>
         ) : (
-          <List strong inset>
+          <IonList inset>
             {others.map((u) => (
-              <ListItem
-                key={u.id}
-                label
-                title={u.name}
-                media={
-                  <Checkbox
-                    component="div"
-                    checked={selected.includes(u.id)}
-                    onChange={() =>
-                      setPicked(selected.includes(u.id) ? selected.filter((id) => id !== u.id) : [...selected, u.id])
-                    }
-                  />
-                }
-              />
+              <IonItem key={u.id}>
+                <IonCheckbox
+                  labelPlacement="end"
+                  justify="start"
+                  checked={selected.includes(u.id)}
+                  onIonChange={() =>
+                    setPicked(selected.includes(u.id) ? selected.filter((id) => id !== u.id) : [...selected, u.id])
+                  }
+                >
+                  {u.name}
+                </IonCheckbox>
+              </IonItem>
             ))}
-          </List>
+          </IonList>
         )}
 
         {error && <FormError>{error}</FormError>}
-        <div className="mx-4 mt-6">
-          <Button large rounded type="submit" disabled={!ready}>
+        <div className="actions">
+          <IonButton type="submit" expand="block" shape="round" disabled={!ready}>
             Crear grupo
-          </Button>
+          </IonButton>
         </div>
       </form>
     </Screen>

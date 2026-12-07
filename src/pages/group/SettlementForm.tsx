@@ -1,20 +1,36 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { BlockTitle, Button, List, ListInput } from 'konsta/react'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { IonButton, IonInput, IonItem, IonList } from '@ionic/react'
 import { AmountField } from '../../components/AmountField'
 import { CurrencySegmented, PersonList } from '../../components/pickers'
-import { Screen } from '../../components/Screen'
 import { FormError, NotFound } from '../../components/States'
+import { useConfirm } from '../../components/useConfirm'
 import { dateFromInput, dateToInput, saveSettlement, setDeleted } from '../../data/mutations'
 import { CURRENCIES, amountToInput, isCurrency, parseAmount, type Currency } from '../../lib/money'
-import { useGroupData } from './GroupLayout'
+import { useGoBack } from '../../nav/useGoBack'
+import { GroupScreen, useGroupData } from './groupData'
 
+/** Formulario a pantalla completa (sin pestañas). La pantalla es fija mientras carga el grupo. */
 export function SettlementForm() {
+  const { gid = '', sid } = useParams()
+  return (
+    <GroupScreen title={sid ? 'Editar pago' : 'Registrar pago'} back={{ to: sid ? `/g/${gid}/gastos` : `/g/${gid}/saldos`, label: 'Volver' }}>
+      <SettlementFormBody />
+    </GroupScreen>
+  )
+}
+
+function SettlementFormBody() {
   const { sid } = useParams()
   const [params] = useSearchParams()
   const { group, settlements, members, me } = useGroupData()
-  const navigate = useNavigate()
-  const existing = sid ? settlements.find((s) => s.id === sid && !s.deletedAt) : undefined
+  const goBack = useGoBack()
+  const confirm = useConfirm()
+  // Al guardar o borrar, se congela lo mostrado mientras la pantalla se cierra
+  // (si no, por un instante se vería "ya no existe").
+  const [closing, setClosing] = useState<(typeof settlements)[number] | null>(null)
+  const found = sid ? settlements.find((s) => s.id === sid && !s.deletedAt) : undefined
+  const existing = closing ?? found
 
   const qCurrency = params.get('currency')
   const initialCurrency: Currency =
@@ -45,19 +61,22 @@ export function SettlementForm() {
     if (!amount) return setError('Escribe un monto válido.')
     setError(null)
     saveSettlement(group.id, { from, to, amount, currency, date: dateFromInput(date) }, existing?.id)
-    navigate(`/g/${group.id}/saldos`)
+    if (existing) setClosing(existing)
+    goBack(`/g/${group.id}/saldos`)
   }
 
-  function remove() {
-    if (!existing || !window.confirm('¿Borrar este pago? No se puede deshacer.')) return
+  async function remove() {
+    if (!existing) return
+    if (!(await confirm({ header: '¿Borrar este pago?', message: 'No se puede deshacer.', confirm: 'Borrar' }))) return
+    setClosing(existing)
     setDeleted(group.id, 'settlement', existing.id, true)
-    navigate(back)
+    goBack(back)
   }
 
   return (
-    <Screen title={existing ? 'Editar pago' : 'Registrar pago'} back={{ to: back, label: 'Volver' }}>
+    <>
       <form onSubmit={submit} noValidate>
-        <BlockTitle>¿Quién pagó?</BlockTitle>
+        <h2 className="section-title">¿Quién pagó?</h2>
         <PersonList
           label="Quién pagó"
           people={members}
@@ -68,37 +87,45 @@ export function SettlementForm() {
           }}
         />
 
-        <BlockTitle>¿A quién?</BlockTitle>
+        <h2 className="section-title">¿A quién?</h2>
         <PersonList label="A quién" people={members.filter((m) => m.id !== from)} value={to} onChange={setTo} />
 
-        <BlockTitle>Moneda</BlockTitle>
-        <div className="mx-4">
-          <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
-        </div>
+        <h2 className="section-title">Moneda</h2>
+        <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
 
-        <BlockTitle>Detalle</BlockTitle>
-        <List strong inset>
-          <AmountField
-            value={amountText}
-            currency={currency}
-            onChange={setAmountText}
-            info={suggested ? 'Este es el monto pendiente. Puedes cambiarlo si fue un pago parcial.' : undefined}
-          />
-          <ListInput label={<label htmlFor="date">Fecha</label>} inputId="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </List>
+        <h2 className="section-title">Detalle</h2>
+        <IonList inset>
+          <IonItem>
+            <AmountField
+              value={amountText}
+              currency={currency}
+              onChange={setAmountText}
+              info={suggested ? 'Este es el monto pendiente. Puedes cambiarlo si fue un pago parcial.' : undefined}
+            />
+          </IonItem>
+          <IonItem>
+            <IonInput
+              label="Fecha"
+              labelPlacement="stacked"
+              type="date"
+              value={date}
+              onIonInput={(e) => setDate(String(e.detail.value ?? ''))}
+            />
+          </IonItem>
+        </IonList>
 
         {error && <FormError>{error}</FormError>}
-        <div className="mx-4 mt-6 space-y-3">
-          <Button large rounded type="submit">
+        <div className="actions">
+          <IonButton type="submit" expand="block" shape="round">
             {existing ? 'Guardar cambios' : 'Guardar pago'}
-          </Button>
+          </IonButton>
           {existing && (
-            <Button large rounded clear className="!text-red-600" onClick={remove} type="button">
+            <IonButton expand="block" shape="round" fill="clear" color="danger" onClick={remove}>
               Borrar pago
-            </Button>
+            </IonButton>
           )}
         </div>
       </form>
-    </Screen>
+    </>
   )
 }

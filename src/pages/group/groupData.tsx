@@ -1,8 +1,6 @@
-import { useMemo } from 'react'
-import { Outlet, useMatch, useOutletContext, useParams } from 'react-router-dom'
-import { Tabbar, TabbarLink } from 'konsta/react'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { useParams } from 'react-router-dom'
 import { useAuth } from '../../auth/context'
-import { PeopleIcon, ReceiptIcon, ScaleIcon } from '../../components/icons'
 import { Screen } from '../../components/Screen'
 import { LoadError, Loading, NotFound } from '../../components/States'
 import { useExpenses, useGroup, useSettlements, useUsers } from '../../data/hooks'
@@ -21,16 +19,31 @@ export type GroupData = {
   members: { id: string; name: string }[]
 }
 
+const Ctx = createContext<GroupData | null>(null)
+
+/** Datos del grupo de la pantalla actual. Solo dentro de <GroupScreen>. */
 // eslint-disable-next-line react-refresh/only-export-components
-export const useGroupData = () => useOutletContext<GroupData>()
+export function useGroupData(): GroupData {
+  const data = useContext(Ctx)
+  if (!data) throw new Error('useGroupData fuera de GroupScreen')
+  return data
+}
 
-const tabs = [
-  { to: 'gastos', label: 'Gastos', Icon: ReceiptIcon },
-  { to: 'saldos', label: 'Saldos', Icon: ScaleIcon },
-  { to: 'grupo', label: 'Grupo', Icon: PeopleIcon },
-]
+type Props = {
+  /** Título fijo; si no se da, es el nombre del grupo. */
+  title?: string
+  back: { to: string; label: string; parent?: boolean }
+  children: ReactNode
+}
 
-export function GroupLayout() {
+/**
+ * Pantalla de un grupo: carga el grupo de la ruta (/…/:gid/…) y entrega los datos
+ * al contenido. La <Screen> (IonPage) es siempre la misma mientras carga: Ionic
+ * anima esa página y, si se reemplazara por otra, la nueva quedaría invisible.
+ * Cada pantalla se suscribe por su cuenta (Ionic mantiene montadas las anteriores);
+ * el SDK de Firestore comparte las consultas iguales.
+ */
+export function GroupScreen({ title, back, children }: Props) {
   const { gid = '' } = useParams()
   const { state } = useAuth()
   const me = state.status === 'allowed' ? state.user.uid : ''
@@ -39,8 +52,6 @@ export function GroupLayout() {
   const users = useUsers()
   const expenses = useExpenses(gid)
   const settlements = useSettlements(gid)
-  const onTab = useMatch('/g/:gid/:tab')
-  const activeTab = onTab?.params.tab
 
   const data = useMemo<GroupData | null>(() => {
     if (group.status !== 'ready' || !group.data) return null
@@ -67,42 +78,20 @@ export function GroupLayout() {
     }
   }, [group, users, expenses, settlements, me])
 
-  if (group.status === 'ready' && !group.data) return <NotFound what="Este grupo no existe o ya no eres parte de él." />
-
+  const missing = group.status === 'ready' && !group.data
   const failed = [group, users, expenses, settlements].some((x) => x.status === 'error')
-  if (failed || !data) {
-    return (
-      <Screen title="" back={{ to: '/', label: 'Mis grupos' }}>
-        {failed ? <LoadError /> : <Loading />}
-      </Screen>
-    )
-  }
-
-  // Los formularios ocupan toda la pantalla, sin pestañas.
-  if (!onTab) return <Outlet context={data} />
 
   return (
-    <Screen
-      title={data.group.name}
-      back={{ to: '/', label: 'Mis grupos' }}
-      bottom={
-        <nav aria-label="Secciones del grupo">
-          <Tabbar labels icons className="fixed bottom-0 left-0">
-            {tabs.map(({ to, label, Icon }) => (
-              <TabbarLink
-                key={to}
-                active={activeTab === to}
-                linkProps={{ href: `#/g/${gid}/${to}` }}
-                aria-current={activeTab === to ? 'page' : undefined}
-                icon={<Icon />}
-                label={label}
-              />
-            ))}
-          </Tabbar>
-        </nav>
-      }
-    >
-      <Outlet context={data} />
+    <Screen title={title ?? data?.group.name ?? ''} back={back}>
+      {missing ? (
+        <NotFound what="Este grupo no existe o ya no eres parte de él." />
+      ) : failed ? (
+        <LoadError />
+      ) : !data ? (
+        <Loading />
+      ) : (
+        <Ctx.Provider value={data}>{children}</Ctx.Provider>
+      )}
     </Screen>
   )
 }

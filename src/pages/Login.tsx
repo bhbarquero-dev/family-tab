@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Block, Button, Page } from 'konsta/react'
+import { IonButton, IonContent, IonPage } from '@ionic/react'
 import { useAuth } from '../auth/context'
 import { DevSignIn } from '../components/DevSignIn'
 import { GoogleLogo } from '../components/GoogleLogo'
@@ -28,52 +28,56 @@ export function Login() {
   }
 
   return (
-    <Page>
-      <main className="content flex min-h-full flex-col justify-center py-10 text-center">
-        <img
-          className="mx-auto rounded-[22%] shadow-md"
-          src={`${import.meta.env.BASE_URL}icons/icon-192.png`}
-          alt=""
-          width="96"
-          height="96"
-        />
-        <h1 className="mt-5 text-[34px] font-bold tracking-tight">{t.appName}</h1>
-        <p className="mx-6 mt-1 text-[17px] text-black/60">{t.tagline}</p>
+    <IonPage>
+      <IonContent>
+        <main className="content center-screen ion-text-center">
+          <img
+            className="app-icon"
+            src={`${import.meta.env.BASE_URL}icons/icon-192.png`}
+            alt=""
+            width="96"
+            height="96"
+          />
+          <h1 className="app-name">{t.appName}</h1>
+          <p className="muted" style={{ margin: '4px 24px 0' }}>
+            {t.tagline}
+          </p>
 
-        {inApp ? (
-          <Block strong inset className="mt-8 text-left" role="alert">
-            <h2 className="mb-2 text-[20px] font-semibold">{t.inApp.title}</h2>
-            <p>{t.inApp.body}</p>
-          </Block>
-        ) : showInstall ? (
-          <div className="mt-6">
-            <InstallGuide
-              onSkip={() => {
-                sessionStorage.setItem(skipKey, '1')
-                setSkipInstall(true)
-              }}
-            />
-          </div>
-        ) : (
-          <div className="mx-4 mt-10">
-            <Button large rounded outline className="!gap-3 !text-black" onClick={handleSignIn} disabled={busy}>
-              <GoogleLogo />
-              {busy ? t.signingIn : t.signIn}
-            </Button>
-            {error && (
-              <p className="mt-4 rounded-xl bg-red-50 p-3 text-left text-red-700" role="alert">
-                {error}
-              </p>
-            )}
-          </div>
-        )}
+          {inApp ? (
+            <div className="card" style={{ marginTop: 32, textAlign: 'left' }} role="alert">
+              <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>{t.inApp.title}</h2>
+              <p style={{ marginBottom: 0 }}>{t.inApp.body}</p>
+            </div>
+          ) : showInstall ? (
+            <div style={{ marginTop: 24 }}>
+              <InstallGuide
+                onSkip={() => {
+                  sessionStorage.setItem(skipKey, '1')
+                  setSkipInstall(true)
+                }}
+              />
+            </div>
+          ) : (
+            <div className="actions" style={{ marginTop: 40 }}>
+              <IonButton expand="block" shape="round" fill="outline" className="google-button" onClick={handleSignIn} disabled={busy}>
+                <GoogleLogo />
+                <span style={{ marginLeft: 12 }}>{busy ? t.signingIn : t.signIn}</span>
+              </IonButton>
+              {error && (
+                <p className="form-error" style={{ margin: '8px 0 0', textAlign: 'left' }} role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+          )}
 
-        {USE_EMULATORS && (
-          <div className="mt-8">
-            <DevSignIn />
-          </div>
-        )}
-      </main>
-    </Page>
+          {USE_EMULATORS && (
+            <div style={{ marginTop: 32 }}>
+              <DevSignIn />
+            </div>
+          )}
+        </main>
+      </IonContent>
+    </IonPage>
   )
 }

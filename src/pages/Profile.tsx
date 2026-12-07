@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Block, BlockFooter, BlockTitle, Button, List, ListInput } from 'konsta/react'
+import { IonButton, IonInput, IonItem, IonList } from '@ionic/react'
 import { useAuth } from '../auth/context'
 import { Screen } from '../components/Screen'
 import { useUsers } from '../data/hooks'
@@ -26,39 +26,41 @@ export function Profile() {
   return (
     <Screen title="Mi perfil" back={{ to: '/', label: 'Mis grupos' }}>
       <form onSubmit={submit}>
-        <BlockTitle>Tu nombre</BlockTitle>
-        <List strong inset>
-          <ListInput
-            label={<label htmlFor="nickname">¿Cómo te llaman en la familia?</label>}
-            inputId="nickname"
-            type="text"
-            placeholder="Ejemplo: Mamá"
-            value={name}
-            maxLength={40}
-            onChange={(e) => setTyped(e.target.value)}
-          />
-        </List>
-        <BlockFooter>Este nombre es el que ven los demás en los gastos.</BlockFooter>
-        <div className="mx-4 mt-4">
-          <Button large rounded type="submit" disabled={unchanged}>
+        <h2 className="section-title">Tu nombre</h2>
+        <IonList inset>
+          <IonItem>
+            <IonInput
+              label="¿Cómo te llaman en la familia?"
+              labelPlacement="stacked"
+              type="text"
+              placeholder="Ejemplo: Mamá"
+              value={name}
+              maxlength={40}
+              onIonInput={(e) => setTyped(String(e.detail.value ?? ''))}
+            />
+          </IonItem>
+        </IonList>
+        <p className="footnote">Este nombre es el que ven los demás en los gastos.</p>
+        <div className="actions">
+          <IonButton type="submit" expand="block" shape="round" disabled={unchanged}>
             Guardar nombre
-          </Button>
+          </IonButton>
         </div>
       </form>
 
-      <BlockTitle>Cuenta</BlockTitle>
-      <Block strong inset>
-        <p>
+      <h2 className="section-title">Cuenta</h2>
+      <div className="card">
+        <p style={{ margin: 0 }}>
           Entraste como <strong>{user?.email}</strong>
         </p>
-        <p className="mt-1 text-[15px] text-black/60">
+        <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>
           {isStandalone() ? 'Usando la app instalada.' : 'Usando el navegador.'}
         </p>
-      </Block>
-      <div className="mx-4">
-        <Button large rounded outline className="!text-red-600" onClick={signOut}>
+      </div>
+      <div className="actions">
+        <IonButton expand="block" shape="round" fill="outline" color="danger" onClick={signOut}>
           Cerrar sesión
-        </Button>
+        </IonButton>
       </div>
     </Screen>
   )

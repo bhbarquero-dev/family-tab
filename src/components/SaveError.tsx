@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Block, Button } from 'konsta/react'
+import { IonButton } from '@ionic/react'
 import { setSaveErrorHandler } from '../data/mutations'
 
 // Si el servidor rechaza un cambio, se muestra un mensaje rojo arriba de la
@@ -17,11 +17,11 @@ export function SaveErrorBanner() {
   const { message, clear } = useContext(Ctx)
   if (!message) return null
   return (
-    <Block strong inset className="!bg-red-50 !text-red-700" role="alert">
-      <p className="font-semibold">{message}</p>
-      <Button small tonal className="mt-3 !w-auto" onClick={clear}>
+    <div className="form-error" role="alert">
+      <p style={{ margin: 0 }}>{message}</p>
+      <IonButton size="small" color="danger" fill="outline" shape="round" style={{ marginTop: 10 }} onClick={clear}>
         Entendido
-      </Button>
-    </Block>
+      </IonButton>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Button, Checkbox, List, ListItem, Segmented, SegmentedButton } from 'konsta/react'
+import { IonButton, IonCheckbox, IonItem, IonLabel, IonList, IonNote, IonRadio, IonRadioGroup, IonSegment, IonSegmentButton } from '@ionic/react'
 import { splitByShares, type Shares } from '../lib/debts'
 import { CURRENCY_INFO, formatAmount, type Currency } from '../lib/money'
 
@@ -15,20 +15,23 @@ export function CurrencySegmented({
   label: string
 }) {
   return (
-    <Segmented strong role="group" aria-label={label}>
+    <IonSegment
+      className="currency-segment"
+      aria-label={label}
+      value={value}
+      onIonChange={(e) => {
+        const v = e.detail.value
+        if (typeof v === 'string' && (options as readonly string[]).includes(v)) onChange(v as Currency)
+      }}
+    >
       {options.map((c) => (
-        <SegmentedButton
-          key={c}
-          active={value === c}
-          aria-pressed={value === c}
-          onClick={() => onChange(c)}
-          type="button"
-          className="!h-11 !text-[16px]"
-        >
-          {CURRENCY_INFO[c].symbol} {CURRENCY_INFO[c].name}
-        </SegmentedButton>
+        <IonSegmentButton key={c} value={c}>
+          <IonLabel>
+            {CURRENCY_INFO[c].symbol} {CURRENCY_INFO[c].name}
+          </IonLabel>
+        </IonSegmentButton>
       ))}
-    </Segmented>
+    </IonSegment>
   )
 }
 
@@ -45,20 +48,17 @@ export function PersonList({
   label: string
 }) {
   return (
-    <List strong inset role="radiogroup" aria-label={label}>
-      {people.map((p) => (
-        <ListItem
-          key={p.id}
-          link
-          chevron={false}
-          title={p.name}
-          role="radio"
-          aria-checked={value === p.id}
-          onClick={() => onChange(p.id)}
-          after={value === p.id ? <span className="text-[20px] font-semibold text-primary">✓</span> : null}
-        />
-      ))}
-    </List>
+    <IonList inset>
+      <IonRadioGroup value={value} onIonChange={(e) => onChange(String(e.detail.value))} aria-label={label}>
+        {people.map((p) => (
+          <IonItem key={p.id}>
+            <IonRadio value={p.id} justify="space-between">
+              {p.name}
+            </IonRadio>
+          </IonItem>
+        ))}
+      </IonRadioGroup>
+    </IonList>
   )
 }
 
@@ -84,58 +84,34 @@ export function ShareList({
     onChange(next)
   }
   return (
-    <List strong inset className="share-list">
+    <IonList inset className="share-list">
       {people.map((p) => {
         const parts = shares[p.id] ?? 0
         const on = parts > 0
+        const detail = on
+          ? `${parts} ${parts === 1 ? 'parte' : 'partes'}${amount ? ` · ${formatAmount(split[p.id] ?? 0, currency)}` : ''}`
+          : 'No participa'
         return (
-          <ListItem
-            key={p.id}
-            label
-            title={<span className="share-name">{p.name}</span>}
-            subtitle={on ? `${parts} ${parts === 1 ? 'parte' : 'partes'}${amount ? ` · ${formatAmount(split[p.id] ?? 0, currency)}` : ''}` : 'No participa'}
-            media={
-              <Checkbox
-                component="div"
-                checked={on}
-                onChange={() => set(p.id, on ? 0 : 1)}
-              />
-            }
-            after={
-              on ? (
-                <span className="flex items-center gap-2" role="group" aria-label={`Partes de ${p.name}`}>
-                  <Button
-                    rounded
-                    outline
-                    inline
-                    className="!h-11 !w-11 !px-0 !text-[22px]"
-                    aria-label={`Quitar una parte a ${p.name}`}
-                    onClick={(e) => {
-                      e.preventDefault()
-                      set(p.id, parts - 1)
-                    }}
-                  >
-                    −
-                  </Button>
-                  <Button
-                    rounded
-                    outline
-                    inline
-                    className="!h-11 !w-11 !px-0 !text-[22px]"
-                    aria-label={`Agregar una parte a ${p.name}`}
-                    onClick={(e) => {
-                      e.preventDefault()
-                      set(p.id, parts + 1)
-                    }}
-                  >
-                    +
-                  </Button>
-                </span>
-              ) : null
-            }
-          />
+          <IonItem key={p.id} className="share-row">
+            {/* Toda la fila (nombre incluido) marca o desmarca, como en iOS. */}
+            <IonCheckbox checked={on} labelPlacement="end" justify="start" onIonChange={() => set(p.id, on ? 0 : 1)}>
+              <span className="share-name">{p.name}</span>
+              <br />
+              <IonNote className="share-detail">{detail}</IonNote>
+            </IonCheckbox>
+            {on && (
+              <div slot="end" className="parts-buttons" role="group" aria-label={`Partes de ${p.name}`}>
+                <IonButton fill="outline" shape="round" aria-label={`Quitar una parte a ${p.name}`} onClick={() => set(p.id, parts - 1)}>
+                  −
+                </IonButton>
+                <IonButton fill="outline" shape="round" aria-label={`Agregar una parte a ${p.name}`} onClick={() => set(p.id, parts + 1)}>
+                  +
+                </IonButton>
+              </div>
+            )}
+          </IonItem>
         )
       })}
-    </List>
+    </IonList>
   )
 }

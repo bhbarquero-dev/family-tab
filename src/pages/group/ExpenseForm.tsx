@@ -1,20 +1,36 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { BlockFooter, BlockTitle, Button, List, ListInput } from 'konsta/react'
+import { useParams } from 'react-router-dom'
+import { IonButton, IonInput, IonItem, IonList } from '@ionic/react'
 import { AmountField } from '../../components/AmountField'
 import { CurrencySegmented, PersonList, ShareList } from '../../components/pickers'
-import { Screen } from '../../components/Screen'
 import { FormError, NotFound } from '../../components/States'
+import { useConfirm } from '../../components/useConfirm'
 import { dateFromInput, dateToInput, saveExpense, setDeleted } from '../../data/mutations'
 import type { Shares } from '../../lib/debts'
 import { CURRENCIES, amountToInput, lastUsedCurrency, parseAmount, type Currency } from '../../lib/money'
-import { useGroupData } from './GroupLayout'
+import { useGoBack } from '../../nav/useGoBack'
+import { GroupScreen, useGroupData } from './groupData'
 
+/** Formulario a pantalla completa (sin pestañas). La pantalla es fija mientras carga el grupo. */
 export function ExpenseForm() {
+  const { gid = '', eid } = useParams()
+  return (
+    <GroupScreen title={eid ? 'Editar gasto' : 'Nuevo gasto'} back={{ to: `/g/${gid}/gastos`, label: 'Volver' }}>
+      <ExpenseFormBody />
+    </GroupScreen>
+  )
+}
+
+function ExpenseFormBody() {
   const { eid } = useParams()
   const { group, expenses, members, me, name } = useGroupData()
-  const navigate = useNavigate()
-  const existing = eid ? expenses.find((e) => e.id === eid && !e.deletedAt) : undefined
+  const goBack = useGoBack()
+  const confirm = useConfirm()
+  // Al guardar o borrar, se congela lo mostrado mientras la pantalla se cierra
+  // (si no, por un instante se vería "ya no existe").
+  const [closing, setClosing] = useState<(typeof expenses)[number] | null>(null)
+  const found = eid ? expenses.find((e) => e.id === eid && !e.deletedAt) : undefined
+  const existing = closing ?? found
 
   const [title, setTitle] = useState(existing?.title ?? '')
   // Un gasto nuevo empieza en la moneda del último gasto del grupo (colones si no hay).
@@ -46,58 +62,73 @@ export function ExpenseForm() {
     setErrors(errs)
     if (Object.keys(errs).length) return
     saveExpense(group.id, { title, amount: amount!, currency, paidBy, shares, date: dateFromInput(date) }, existing?.id)
-    navigate(back)
+    if (existing) setClosing(existing)
+    goBack(back)
   }
 
-  function remove() {
-    if (!existing || !window.confirm(`¿Borrar el gasto "${existing.title}"? No se puede deshacer.`)) return
+  async function remove() {
+    if (!existing) return
+    const ok = await confirm({ header: `¿Borrar el gasto "${existing.title}"?`, message: 'No se puede deshacer.', confirm: 'Borrar' })
+    if (!ok) return
+    setClosing(existing)
     setDeleted(group.id, 'expense', existing.id, true)
-    navigate(back)
+    goBack(back)
   }
 
   return (
-    <Screen title={existing ? 'Editar gasto' : 'Nuevo gasto'} back={{ to: back, label: 'Volver' }}>
+    <>
       <form onSubmit={submit} noValidate>
-        <BlockTitle>Moneda</BlockTitle>
-        <div className="mx-4">
-          <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
-        </div>
+        <h2 className="section-title">Moneda</h2>
+        <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
 
-        <List strong inset>
-          <ListInput
-            label={<label htmlFor="title">¿Qué fue?</label>}
-            inputId="title"
-            type="text"
-            placeholder="Ejemplo: Supermercado"
-            value={title}
-            maxLength={80}
-            autoCapitalize="sentences"
-            onChange={(e) => setTitle(e.target.value)}
-            error={errors.title}
-          />
-          <AmountField value={amountText} currency={currency} onChange={setAmountText} error={errors.amount} />
-          <ListInput label={<label htmlFor="date">Fecha</label>} inputId="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </List>
+        <IonList inset>
+          <IonItem>
+            <IonInput
+              className={errors.title ? 'ion-invalid ion-touched' : undefined}
+              label="¿Qué fue?"
+              labelPlacement="stacked"
+              type="text"
+              placeholder="Ejemplo: Supermercado"
+              value={title}
+              maxlength={80}
+              autocapitalize="sentences"
+              onIonInput={(e) => setTitle(String(e.detail.value ?? ''))}
+              errorText={errors.title}
+            />
+          </IonItem>
+          <IonItem>
+            <AmountField value={amountText} currency={currency} onChange={setAmountText} error={errors.amount} />
+          </IonItem>
+          <IonItem>
+            <IonInput
+              label="Fecha"
+              labelPlacement="stacked"
+              type="date"
+              value={date}
+              onIonInput={(e) => setDate(String(e.detail.value ?? ''))}
+            />
+          </IonItem>
+        </IonList>
 
-        <BlockTitle>¿Quién pagó?</BlockTitle>
+        <h2 className="section-title">¿Quién pagó?</h2>
         <PersonList label="Quién pagó" people={people} value={paidBy} onChange={setPaidBy} />
 
-        <BlockTitle>¿Entre quiénes se divide?</BlockTitle>
+        <h2 className="section-title">¿Entre quiénes se divide?</h2>
         <ShareList people={people} shares={shares} onChange={setShares} amount={amount} currency={currency} />
-        <BlockFooter>Por defecto, partes iguales. Usa − y + si a alguien le toca más.</BlockFooter>
+        <p className="footnote">Por defecto, partes iguales. Usa − y + si a alguien le toca más.</p>
         {errors.shares && <FormError>{errors.shares}</FormError>}
 
-        <div className="mx-4 mt-6 space-y-3">
-          <Button large rounded type="submit">
+        <div className="actions">
+          <IonButton type="submit" expand="block" shape="round">
             {existing ? 'Guardar cambios' : 'Guardar gasto'}
-          </Button>
+          </IonButton>
           {existing && (
-            <Button large rounded clear className="!text-red-600" onClick={remove} type="button">
+            <IonButton expand="block" shape="round" fill="clear" color="danger" onClick={remove}>
               Borrar gasto
-            </Button>
+            </IonButton>
           )}
         </div>
       </form>
-    </Screen>
+    </>
   )
 }

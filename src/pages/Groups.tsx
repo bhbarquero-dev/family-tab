@@ -1,6 +1,6 @@
-import { Block, Button, Link, List, ListItem } from 'konsta/react'
+import { IonButton, IonIcon, IonItem, IonLabel, IonList } from '@ionic/react'
+import { add } from 'ionicons/icons'
 import { useAuth } from '../auth/context'
-import { PlusIcon } from '../components/icons'
 import { Screen } from '../components/Screen'
 import { LoadError, Loading } from '../components/States'
 import { useMyGroups } from '../data/hooks'
@@ -14,9 +14,7 @@ export function Groups() {
     <Screen
       title="Mis grupos"
       right={
-        <Link href="#/perfil">
-          Mi perfil
-        </Link>
+        <IonButton routerLink="/perfil">Mi perfil</IonButton>
       }
     >
       {groups.status === 'loading' && <Loading />}
@@ -24,29 +22,31 @@ export function Groups() {
       {groups.status === 'ready' && (
         <>
           {groups.data.length === 0 ? (
-            <Block strong inset className="text-center">
-              <p className="font-semibold">Aún no tienes grupos.</p>
-              <p className="mt-1 text-black/60">Crea uno para empezar, por ejemplo "Casa" o "Paseo a la playa".</p>
-            </Block>
+            <div className="card center">
+              <p style={{ margin: 0, fontWeight: 600 }}>Aún no tienes grupos.</p>
+              <p className="muted" style={{ margin: '4px 0 0' }}>
+                Crea uno para empezar, por ejemplo "Casa" o "Paseo a la playa".
+              </p>
+            </div>
           ) : (
-            <List strong inset>
+            <IonList inset>
               {[...groups.data]
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map((g) => (
-                  <ListItem
-                    key={g.id}
-                    link
-                    href={`#/g/${g.id}/gastos`}
-                    title={<span className="text-[19px] font-semibold">{g.name}</span>}
-                    subtitle={`${g.memberIds.length} ${g.memberIds.length === 1 ? 'persona' : 'personas'}`}
-                  />
+                  <IonItem key={g.id} routerLink={`/g/${g.id}/gastos`} detail>
+                    <IonLabel>
+                      <h2 className="group-name">{g.name}</h2>
+                      <p>{`${g.memberIds.length} ${g.memberIds.length === 1 ? 'persona' : 'personas'}`}</p>
+                    </IonLabel>
+                  </IonItem>
                 ))}
-            </List>
+            </IonList>
           )}
-          <div className="mx-4 mt-6">
-            <Button large rounded href="#/nuevo-grupo" className="!gap-2">
-              <PlusIcon /> Crear grupo
-            </Button>
+          <div className="actions">
+            <IonButton expand="block" shape="round" routerLink="/nuevo-grupo">
+              <IonIcon slot="start" icon={add} aria-hidden="true" />
+              Crear grupo
+            </IonButton>
           </div>
         </>
       )}
