@@ -215,7 +215,9 @@ test.describe('con un grupo de dos', () => {
     await tab(page, 'Grupo').click()
     await page.getByRole('button', { name: 'Salir del grupo' }).click()
     await expect(page.getByText(/primero tienes que quedar al día/)).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Familia' })).toBeVisible()
+    // Sigue en el grupo. (No se busca el título: en iOS el título grande se esconde al bajar.)
+    await expect(page).toHaveURL(/\/grupo$/)
+    await expect(page.getByRole('button', { name: 'Salir del grupo' })).toBeVisible()
   })
 
   test('cambiar el apodo se ve en los gastos', async ({ page }) => {
