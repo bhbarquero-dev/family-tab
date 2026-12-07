@@ -33,6 +33,8 @@ type Props = {
   /** Título fijo; si no se da, es el nombre del grupo. */
   title?: string
   back: { to: string; label: string; parent?: boolean }
+  /** Botones arriba a la derecha. */
+  right?: ReactNode
   children: ReactNode
 }
 
@@ -43,7 +45,7 @@ type Props = {
  * Cada pantalla se suscribe por su cuenta (Ionic mantiene montadas las anteriores);
  * el SDK de Firestore comparte las consultas iguales.
  */
-export function GroupScreen({ title, back, children }: Props) {
+export function GroupScreen({ title, back, right, children }: Props) {
   const { gid = '' } = useParams()
   const { state } = useAuth()
   const me = state.status === 'allowed' ? state.user.uid : ''
@@ -82,7 +84,7 @@ export function GroupScreen({ title, back, children }: Props) {
   const failed = [group, users, expenses, settlements].some((x) => x.status === 'error')
 
   return (
-    <Screen title={title ?? data?.group.name ?? ''} back={back}>
+    <Screen title={title ?? data?.group.name ?? ''} back={back} right={right}>
       {missing ? (
         <NotFound what="Este grupo no existe o ya no eres parte de él." />
       ) : failed ? (

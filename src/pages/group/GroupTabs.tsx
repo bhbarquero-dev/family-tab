@@ -1,34 +1,51 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, useParams } from 'react-router-dom'
-import { IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react'
-import { cashOutline, peopleOutline, receiptOutline } from 'ionicons/icons'
+import { IonButton, IonIcon, IonLabel, IonRouterOutlet, IonTabBar, IonTabButton, IonTabs } from '@ionic/react'
+import { cashOutline, receiptOutline, settingsOutline } from 'ionicons/icons'
 import { BalancesTab } from './BalancesTab'
 import { ExpenseForm } from './ExpenseForm'
 import { ExpensesTab } from './ExpensesTab'
-import { GroupTab } from './GroupTab'
+import { GroupSettings } from './GroupSettings'
 import { GroupScreen } from './groupData'
 import { SettlementForm } from './SettlementForm'
 
-/** Pantalla de una pestaña: título = nombre del grupo; "‹" lleva a Mis grupos. */
-const tab = (content: ReactNode) => (
-  <GroupScreen back={{ to: '/', label: 'Mis grupos', parent: true }}>{content}</GroupScreen>
+type Tab = 'gastos' | 'saldos'
+
+/**
+ * Pantalla de una pestaña: título = nombre del grupo; "‹" lleva a Mis grupos y el
+ * engranaje (arriba a la derecha) abre los ajustes del grupo dentro de la pestaña.
+ */
+const tab = (gid: string, name: Tab, content: ReactNode) => (
+  <GroupScreen
+    back={{ to: '/', label: 'Mis grupos', parent: true }}
+    right={
+      <IonButton routerLink={`/g/${gid}/${name}/ajustes`} aria-label="Ajustes del grupo">
+        <IonIcon slot="icon-only" icon={settingsOutline} aria-hidden="true" />
+      </IonButton>
+    }
+  >
+    {content}
+  </GroupScreen>
 )
 
-/** Grupo con sus tres pestañas abajo (Gastos, Saldos, Grupo), como en iOS. */
+/** Grupo con sus dos pestañas abajo (Gastos, Saldos), como en iOS. */
 export function GroupTabs() {
   const { gid = '' } = useParams()
   return (
     <IonTabs>
       <IonRouterOutlet>
-        <Route path="gastos" element={tab(<ExpensesTab />)} />
+        <Route path="gastos" element={tab(gid, 'gastos', <ExpensesTab />)} />
         {/* Los formularios se abren dentro de su pestaña (como en iOS): así "‹" y el gesto
             de deslizar vuelven a la lista de esa pestaña, que sigue montada debajo. */}
         <Route path="gastos/nuevo" element={<ExpenseForm />} />
+        <Route path="gastos/ajustes" element={<GroupSettings tab="gastos" />} />
         <Route path="gastos/:eid" element={<ExpenseForm />} />
         <Route path="gastos/pago/:sid" element={<SettlementForm />} />
-        <Route path="saldos" element={tab(<BalancesTab />)} />
+        <Route path="saldos" element={tab(gid, 'saldos', <BalancesTab />)} />
         <Route path="saldos/pago/nuevo" element={<SettlementForm />} />
-        <Route path="grupo" element={tab(<GroupTab />)} />
+        <Route path="saldos/ajustes" element={<GroupSettings tab="saldos" />} />
+        {/* Antes "Grupo" era una pestaña: los enlaces viejos llevan a los ajustes. */}
+        <Route path="grupo" element={<Navigate to={`/g/${gid}/gastos/ajustes`} replace />} />
         <Route index element={<Navigate to={`/g/${gid}/gastos`} replace />} />
       </IonRouterOutlet>
       <IonTabBar slot="bottom" aria-label="Secciones del grupo">
@@ -39,10 +56,6 @@ export function GroupTabs() {
         <IonTabButton tab="saldos" href={`/g/${gid}/saldos`}>
           <IonIcon icon={cashOutline} aria-hidden="true" />
           <IonLabel>Saldos</IonLabel>
-        </IonTabButton>
-        <IonTabButton tab="grupo" href={`/g/${gid}/grupo`}>
-          <IonIcon icon={peopleOutline} aria-hidden="true" />
-          <IonLabel>Grupo</IonLabel>
         </IonTabButton>
       </IonTabBar>
     </IonTabs>

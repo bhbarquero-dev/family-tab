@@ -73,7 +73,7 @@ export async function fillExpense(page: Page, o: Partial<ExpenseOpts>) {
   }
 }
 
-export const tab = (page: Page, name: 'Gastos' | 'Saldos' | 'Grupo') =>
+export const tab = (page: Page, name: 'Gastos' | 'Saldos') =>
   page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab', { name })
 
 /** Botón de moneda del control segmentado ("Colones", "Dólares", "Euros"). */
