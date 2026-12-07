@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# Un cambio nuevo en un PR cancela la corrida anterior de ese PR. En main cada commit
+# tiene su propio grupo: nada se cancela ni se salta.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   # Revisiones rápidas: estilo, tipos, pruebas unitarias, reglas de Firestore y build.
   check:
