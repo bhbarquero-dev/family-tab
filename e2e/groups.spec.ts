@@ -42,6 +42,12 @@ test('flujo completo entre dos personas: gasto, deuda y pago', async ({ browser,
   await expect(ana.getByText('Todo está saldado.')).toBeVisible()
   await tab(ana, 'Gastos').click()
   await expect(ana.getByText('luis te pagó')).toBeVisible()
+
+  // Solo quien creó el grupo lo puede borrar.
+  await tap(luis, 'Ajustes del grupo')
+  await expect(luis.getByRole('button', { name: 'Salir del grupo' })).toBeVisible()
+  await expect(luis.getByRole('button', { name: 'Borrar el grupo' })).toHaveCount(0)
+  await expect(luis.getByText('Solo quien creó el grupo lo puede borrar.')).toBeVisible()
 })
 
 test.describe('con un grupo de dos', () => {
@@ -259,12 +265,59 @@ test.describe('con un grupo de dos', () => {
 
   test('no se puede salir del grupo con deudas pendientes', async ({ page }) => {
     await addExpense(page, { title: 'Luz', amount: '10000' })
-    await tab(page, 'Grupo').click()
+    await tap(page, 'Ajustes del grupo')
     await page.getByRole('button', { name: 'Salir del grupo' }).click()
     await expect(page.getByText(/primero tienes que quedar al día/)).toBeVisible()
     // Sigue en el grupo. (No se busca el título: en iOS el título grande se esconde al bajar.)
-    await expect(page).toHaveURL(/\/grupo$/)
+    await expect(page).toHaveURL(/\/gastos\/ajustes$/)
     await expect(page.getByRole('button', { name: 'Salir del grupo' })).toBeVisible()
+  })
+
+  test('el engranaje abre los ajustes del grupo y ‹ vuelve a la pestaña', async ({ page }) => {
+    // Grupo ya no es una pestaña: solo Gastos y Saldos.
+    await expect(page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab')).toHaveCount(2)
+    await tab(page, 'Saldos').click()
+    await expect(page.getByText('Todo está saldado.')).toBeVisible()
+    await tap(page, 'Ajustes del grupo')
+    await expect(page).toHaveURL(/\/saldos\/ajustes$/)
+    await expect(page.getByRole('button', { name: 'Borrar el grupo' })).toBeVisible()
+    await tap(page, 'Volver')
+    await expect(page).toHaveURL(/\/saldos$/)
+    await expect(page.getByText('Todo está saldado.')).toBeVisible()
+  })
+
+  test('salir del grupo pide confirmación', async ({ page }) => {
+    await tap(page, 'Ajustes del grupo')
+    await page.getByRole('button', { name: 'Salir del grupo' }).click()
+    await expect(page.locator('ion-alert')).toContainText('¿Salir del grupo "Familia"?')
+    await alertButton(page, 'Cancelar').click()
+    await expect(page.locator('ion-alert')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/gastos\/ajustes$/)
+
+    await page.getByRole('button', { name: 'Salir del grupo' }).click()
+    await alertButton(page, 'Salir').click()
+    await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Familia/ })).toHaveCount(0)
+  })
+
+  test('borrar el grupo pide escribir su nombre', async ({ page }) => {
+    await tap(page, 'Ajustes del grupo')
+    const alertInput = page.locator('ion-alert input')
+
+    // Con un nombre equivocado no se borra.
+    await page.getByRole('button', { name: 'Borrar el grupo' }).click()
+    await expect(page.locator('ion-alert')).toContainText('Escribe el nombre del grupo para confirmar')
+    await alertInput.fill('Otro')
+    await alertButton(page, 'Borrar').click()
+    await expect(page.getByText('El nombre no coincide. El grupo no se borró.')).toBeVisible()
+    await expect(page).toHaveURL(/\/gastos\/ajustes$/)
+
+    // Con el nombre (sin importar mayúsculas) sí.
+    await page.getByRole('button', { name: 'Borrar el grupo' }).click()
+    await alertInput.fill(' familia ')
+    await alertButton(page, 'Borrar').click()
+    await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
+    await expect(page.getByRole('link', { name: /Familia/ })).toHaveCount(0)
   })
 
   test('cambiar el apodo se ve en los gastos', async ({ page }) => {
@@ -277,7 +330,7 @@ test.describe('con un grupo de dos', () => {
     await page.getByRole('button', { name: 'Guardar nombre' }).click()
     await tap(page, 'Mis grupos')
     await tap(page, /Familia/)
-    await tab(page, 'Grupo').click()
+    await tap(page, 'Ajustes del grupo')
     await expect(page.getByText('Mamá (tú)')).toBeVisible()
   })
 

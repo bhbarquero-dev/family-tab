@@ -1,20 +1,42 @@
 import { useState, type FormEvent } from 'react'
-import { IonButton, IonInput, IonItem, IonLabel, IonList, IonNote, useIonRouter } from '@ionic/react'
+import { useParams } from 'react-router-dom'
+import { IonButton, IonInput, IonItem, IonLabel, IonList, IonNote, useIonAlert, useIonRouter } from '@ionic/react'
 import { FormError } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
 import { addMember, deleteGroup, leaveGroup, renameGroup } from '../../data/mutations'
 import { useUsers } from '../../data/hooks'
 import { isSettledUp } from '../../lib/debts'
-import { useGroupData } from './groupData'
+import { useVisitKey } from '../../nav/useVisitKey'
+import { GroupScreen, useGroupData } from './groupData'
 
-export function GroupTab() {
+/** Para borrar hay que escribir el nombre del grupo (sin importar mayúsculas ni espacios). */
+const sameName = (typed: string, name: string) =>
+  typed.trim().toLocaleLowerCase('es') === name.trim().toLocaleLowerCase('es')
+
+/**
+ * Ajustes del grupo (personas, nombre, salir, borrar). Se abre con el engranaje de
+ * arriba a la derecha, dentro de la pestaña donde se tocó: "‹" y el gesto vuelven a ella.
+ */
+export function GroupSettings({ tab }: { tab: 'gastos' | 'saldos' }) {
+  const { gid = '' } = useParams()
+  const visit = useVisitKey()
+  return (
+    <GroupScreen title="Ajustes del grupo" back={{ to: `/g/${gid}/${tab}`, label: 'Volver' }}>
+      <GroupSettingsBody key={visit} />
+    </GroupScreen>
+  )
+}
+
+function GroupSettingsBody() {
   const { group, members, me, balances } = useGroupData()
   const users = useUsers()
   const router = useIonRouter()
   const confirm = useConfirm()
+  const [presentAlert] = useIonAlert()
   const [name, setName] = useState(group.name)
   const [settingsError, setSettingsError] = useState<string | null>(null)
   const [leaveError, setLeaveError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const others = users.status === 'ready' ? users.data.filter((u) => !group.memberIds.includes(u.id)) : []
   const changed = name.trim() !== group.name
@@ -37,16 +59,28 @@ export function GroupTab() {
     router.push('/', 'root', 'replace')
   }
 
-  async function remove() {
-    const first = await confirm({
+  /** Confirmación explícita: hay que escribir el nombre del grupo. */
+  function remove() {
+    setDeleteError(null)
+    void presentAlert({
       header: `¿Borrar el grupo "${group.name}"?`,
-      message: 'Se borra para todos, con todos sus gastos.',
-      confirm: 'Borrar grupo',
+      message: 'Se borra para todos, con todos sus gastos y pagos. No se puede deshacer. Escribe el nombre del grupo para confirmar.',
+      inputs: [{ name: 'name', type: 'text', placeholder: group.name, attributes: { 'aria-label': 'Nombre del grupo a borrar', autocapitalize: 'off' } }],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Borrar', role: 'destructive' },
+      ],
+      onDidDismiss: (e) => {
+        if (e.detail.role !== 'destructive') return
+        const typed = String(e.detail.data?.values?.name ?? '')
+        if (!sameName(typed, group.name)) {
+          setDeleteError('El nombre no coincide. El grupo no se borró.')
+          return
+        }
+        deleteGroup(group.id)
+        router.push('/', 'root', 'replace')
+      },
     })
-    if (!first) return
-    if (!(await confirm({ header: 'Esto no se puede deshacer', message: '¿Borrar de todos modos?', confirm: 'Borrar' }))) return
-    deleteGroup(group.id)
-    router.push('/', 'root', 'replace')
   }
 
   return (
@@ -72,7 +106,7 @@ export function GroupTab() {
       <p className="footnote">Solo aparecen quienes ya entraron a la app al menos una vez.</p>
 
       <form onSubmit={saveSettings}>
-        <h2 className="section-title">Ajustes</h2>
+        <h2 className="section-title">Nombre</h2>
         <IonList inset>
           <IonItem>
             <IonInput
@@ -93,7 +127,7 @@ export function GroupTab() {
         </div>
       </form>
 
-      <h2 className="section-title">Salir</h2>
+      <h2 className="section-title">Salir o borrar</h2>
       <IonList inset>
         <IonItem button detail={false} onClick={leave}>
           <IonLabel color="primary" className="ion-text-center">
@@ -109,6 +143,8 @@ export function GroupTab() {
         )}
       </IonList>
       {leaveError && <FormError>{leaveError}</FormError>}
+      {deleteError && <FormError>{deleteError}</FormError>}
+      {group.createdBy !== me && <p className="footnote">Solo quien creó el grupo lo puede borrar.</p>}
     </>
   )
 }

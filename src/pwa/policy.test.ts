@@ -10,7 +10,8 @@ describe('isSafeToReload', () => {
     for (const h of [
       '#/perfil',
       '#/nuevo-grupo',
-      '#/g/abc/grupo',
+      '#/g/abc/gastos/ajustes',
+      '#/g/abc/saldos/ajustes',
       '#/g/abc/gastos/nuevo',
       '#/g/abc/gastos/xyz',
       '#/g/abc/gastos/pago/xyz',
