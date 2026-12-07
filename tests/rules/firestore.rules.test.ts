@@ -1,0 +1,228 @@
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing'
+import { readFileSync } from 'node:fs'
+import { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore'
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+
+let env: RulesTestEnvironment
+
+const ANA = { uid: 'ana', email: 'ana@example.com' }
+const LUIS = { uid: 'luis', email: 'luis@example.com' }
+const PEPE = { uid: 'pepe', email: 'pepe@example.com' } // permitido, pero no está en el grupo
+const INTRUSO = { uid: 'intruso', email: 'intruso@example.com' } // no está en la lista
+
+function as(user: { uid: string; email: string }, verified = true) {
+  return env.authenticatedContext(user.uid, { email: user.email, email_verified: verified }).firestore()
+}
+
+const GID = 'g1'
+
+function expense(by: string, overrides: Record<string, unknown> = {}) {
+  return {
+    title: 'Supermercado',
+    amount: 12000,
+    currency: 'CRC',
+    paidBy: by,
+    shares: { ana: 1, luis: 1 },
+    date: Timestamp.fromDate(new Date('2026-12-01')),
+    createdBy: by,
+    updatedBy: by,
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-family-tab',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 },
+  })
+})
+
+afterAll(async () => {
+  await env?.cleanup()
+})
+
+beforeEach(async () => {
+  await env.clearFirestore()
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    for (const u of [ANA, LUIS, PEPE]) await setDoc(doc(db, 'allowed', u.email), {})
+    await setDoc(doc(db, 'groups', GID), {
+      name: 'Familia',
+      currencies: ['CRC', 'USD'],
+      memberIds: ['ana', 'luis'],
+      createdBy: 'ana',
+      createdAt: Timestamp.now(),
+    })
+    await setDoc(doc(db, 'groups', GID, 'expenses', 'e1'), {
+      ...expense('ana'),
+      updatedAt: Timestamp.now(),
+    })
+  })
+})
+
+describe('lista de acceso', () => {
+  it('cada usuario puede comprobar solo su propio correo', async () => {
+    await assertSucceeds(getDoc(doc(as(ANA), 'allowed', ANA.email)))
+    await assertSucceeds(getDoc(doc(as(INTRUSO), 'allowed', INTRUSO.email)))
+    await assertFails(getDoc(doc(as(ANA), 'allowed', LUIS.email)))
+  })
+
+  it('nadie puede listar ni escribir la lista desde la app', async () => {
+    await assertFails(getDocs(collection(as(ANA), 'allowed')))
+    await assertFails(setDoc(doc(as(INTRUSO), 'allowed', INTRUSO.email), {}))
+    await assertFails(deleteDoc(doc(as(ANA), 'allowed', ANA.email)))
+  })
+
+  it('un usuario sin sesión no lee nada', async () => {
+    const db = env.unauthenticatedContext().firestore()
+    await assertFails(getDoc(doc(db, 'groups', GID)))
+    await assertFails(getDoc(doc(db, 'users', 'ana')))
+  })
+
+  it('un correo fuera de la lista no lee ni escribe', async () => {
+    const db = as(INTRUSO)
+    await assertFails(getDoc(doc(db, 'users', 'ana')))
+    await assertFails(setDoc(doc(db, 'users', INTRUSO.uid), { name: 'Intruso', updatedAt: serverTimestamp() }))
+    await assertFails(
+      setDoc(doc(db, 'groups', 'g2'), {
+        name: 'X',
+        currencies: ['CRC'],
+        memberIds: [INTRUSO.uid],
+        createdBy: INTRUSO.uid,
+        createdAt: serverTimestamp(),
+      }),
+    )
+  })
+
+  it('un correo sin verificar no tiene acceso', async () => {
+    await assertFails(getDoc(doc(as(ANA, false), 'groups', GID)))
+  })
+})
+
+describe('perfiles', () => {
+  it('cada uno edita solo su perfil', async () => {
+    await assertSucceeds(setDoc(doc(as(ANA), 'users', 'ana'), { name: 'Mamá', photoURL: null, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(as(ANA), 'users', 'luis'), { name: 'Hackeado', updatedAt: serverTimestamp() }))
+  })
+
+  it('rechaza nombres vacíos o campos extra', async () => {
+    await assertFails(setDoc(doc(as(ANA), 'users', 'ana'), { name: '', updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(as(ANA), 'users', 'ana'), { name: 'Ana', admin: true, updatedAt: serverTimestamp() }))
+  })
+})
+
+describe('grupos', () => {
+  it('los miembros leen el grupo; los demás no', async () => {
+    await assertSucceeds(getDoc(doc(as(LUIS), 'groups', GID)))
+    await assertFails(getDoc(doc(as(PEPE), 'groups', GID)))
+  })
+
+  it('la consulta "mis grupos" funciona para miembros', async () => {
+    const db = as(ANA)
+    await assertSucceeds(getDocs(query(collection(db, 'groups'), where('memberIds', 'array-contains', 'ana'))))
+  })
+
+  it('crear grupo: el creador debe ser miembro y las monedas válidas', async () => {
+    const base = { name: 'Viaje', currencies: ['USD'], memberIds: ['pepe'], createdBy: 'pepe', createdAt: serverTimestamp() }
+    await assertSucceeds(setDoc(doc(as(PEPE), 'groups', 'g2'), base))
+    await assertFails(setDoc(doc(as(PEPE), 'groups', 'g3'), { ...base, memberIds: ['ana'] }))
+    await assertFails(setDoc(doc(as(PEPE), 'groups', 'g4'), { ...base, currencies: ['MXN'] }))
+    await assertFails(setDoc(doc(as(PEPE), 'groups', 'g5'), { ...base, createdBy: 'ana' }))
+  })
+
+  it('un no miembro no puede meterse al grupo', async () => {
+    await assertFails(updateDoc(doc(as(PEPE), 'groups', GID), { memberIds: ['ana', 'luis', 'pepe'] }))
+  })
+
+  it('un miembro puede agregar a otro', async () => {
+    await assertSucceeds(updateDoc(doc(as(LUIS), 'groups', GID), { memberIds: ['ana', 'luis', 'pepe'] }))
+  })
+
+  it('solo el creador borra el grupo', async () => {
+    await assertFails(deleteDoc(doc(as(LUIS), 'groups', GID)))
+    await assertSucceeds(deleteDoc(doc(as(ANA), 'groups', GID)))
+  })
+})
+
+describe('gastos', () => {
+  const ref = (db: ReturnType<typeof as>, id = 'e2') => doc(db, 'groups', GID, 'expenses', id)
+
+  it('un miembro crea un gasto válido', async () => {
+    await assertSucceeds(setDoc(ref(as(LUIS)), expense('luis')))
+  })
+
+  it('un no miembro no lee ni crea gastos', async () => {
+    await assertFails(getDoc(ref(as(PEPE), 'e1')))
+    await assertFails(setDoc(ref(as(PEPE)), expense('pepe', { paidBy: 'ana' })))
+  })
+
+  it('rechaza montos inválidos', async () => {
+    const db = as(ANA)
+    await assertFails(setDoc(ref(db), expense('ana', { amount: 0 })))
+    await assertFails(setDoc(ref(db), expense('ana', { amount: -5 })))
+    await assertFails(setDoc(ref(db), expense('ana', { amount: 10.5 })))
+    await assertFails(setDoc(ref(db), expense('ana', { amount: '100' })))
+  })
+
+  it('rechaza monedas que el grupo no usa', async () => {
+    await assertFails(setDoc(ref(as(ANA)), expense('ana', { currency: 'EUR' })))
+  })
+
+  it('pagador y participantes deben ser miembros', async () => {
+    const db = as(ANA)
+    await assertFails(setDoc(ref(db), expense('ana', { paidBy: 'pepe' })))
+    await assertFails(setDoc(ref(db), expense('ana', { shares: { ana: 1, pepe: 1 } })))
+  })
+
+  it('no se puede firmar como otra persona', async () => {
+    await assertFails(setDoc(ref(as(ANA)), expense('ana', { createdBy: 'luis' })))
+    await assertFails(setDoc(ref(as(ANA)), expense('ana', { updatedBy: 'luis' })))
+  })
+
+  it('cualquier miembro edita y marca como borrado, sin cambiar el autor', async () => {
+    const db = as(LUIS)
+    await assertSucceeds(
+      updateDoc(ref(db, 'e1'), { amount: 15000, updatedBy: 'luis', updatedAt: serverTimestamp() }),
+    )
+    await assertSucceeds(
+      updateDoc(ref(db, 'e1'), { deletedAt: serverTimestamp(), updatedBy: 'luis', updatedAt: serverTimestamp() }),
+    )
+    await assertFails(
+      updateDoc(ref(db, 'e1'), { createdBy: 'luis', updatedBy: 'luis', updatedAt: serverTimestamp() }),
+    )
+  })
+
+  it('no se puede borrar físicamente', async () => {
+    await assertFails(deleteDoc(ref(as(ANA), 'e1')))
+  })
+})
+
+describe('pagos', () => {
+  const settlement = (by: string, o: Record<string, unknown> = {}) => ({
+    from: 'luis',
+    to: 'ana',
+    amount: 6000,
+    currency: 'CRC',
+    date: Timestamp.now(),
+    createdBy: by,
+    updatedBy: by,
+    updatedAt: serverTimestamp(),
+    ...o,
+  })
+  const ref = (db: ReturnType<typeof as>) => doc(db, 'groups', GID, 'settlements', 's1')
+
+  it('un miembro registra un pago válido', async () => {
+    await assertSucceeds(setDoc(ref(as(LUIS)), settlement('luis')))
+  })
+
+  it('rechaza pagos a uno mismo o a no miembros', async () => {
+    await assertFails(setDoc(ref(as(LUIS)), settlement('luis', { to: 'luis' })))
+    await assertFails(setDoc(ref(as(LUIS)), settlement('luis', { to: 'pepe' })))
+  })
+})

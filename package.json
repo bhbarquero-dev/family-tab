@@ -1,0 +1,38 @@
+{
+  "name": "family-tab",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-family-tab \"vitest run --config vitest.rules.config.ts\"",
+    "dev:emu": "firebase emulators:exec --only auth,firestore --project demo-family-tab \"node scripts/seed-emulator.mjs && VITE_USE_EMULATORS=true vite\"",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-family-tab \"playwright test\""
+  },
+  "dependencies": {
+    "firebase": "^12.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "firebase-tools": "^15.38.1",
+    "oxlint": "^1.94.0",
+    "sharp": "^0.35.6",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,1 +1,87 @@
-# family-tab
+# Family Tab
+
+Los gastos de la familia, claros y en orden. Una app al estilo Tricount para registrar gastos, ver quién debe a quién y saldar deudas.
+
+- Pensada para iPhone (se instala desde Safari en la pantalla de inicio) y también funciona en PC.
+- Solo entran las cuentas de Google autorizadas.
+- Monedas: colones, dólares y euros, con saldos separados por moneda (sin conversión).
+
+App: https://bhbarquero-dev.github.io/family-tab/
+
+## Instalar en el iPhone
+
+1. Abre el enlace de arriba en **Safari** (no desde Instagram, Facebook u otra app).
+2. Toca el botón **Compartir** (cuadrado con flecha hacia arriba).
+3. Toca **Agregar a pantalla de inicio** → **Agregar**.
+4. Abre **Family Tab** desde el ícono nuevo y toca **Entrar con Google**.
+
+> Instala primero y entra después: la sesión de Safari y la de la app instalada son independientes.
+
+## Quién puede entrar
+
+El acceso se controla en Firestore, no en el código (el repo es público y así los correos no quedan expuestos).
+
+- **Dar acceso:** Firebase Console → Firestore → colección `allowed` → *Agregar documento* con el correo exacto (en minúsculas) como **ID del documento**. Puede ir sin campos (o con `ok: true`).
+- **Quitar acceso:** borrar ese documento.
+
+## Configuración de Firebase (una sola vez)
+
+Proyecto: `family-tab-5970b`.
+
+1. **Authentication → Método de acceso:** Google activado.
+2. **Authentication → Configuración → Dominios autorizados:** agregar `bhbarquero-dev.github.io`.
+3. **Firestore → Reglas:** pegar el contenido de [`firestore.rules`](firestore.rules) y **Publicar**. Repetir cada vez que cambie ese archivo.
+   - Alternativa por terminal: `npx firebase login` y luego `npx firebase deploy --only firestore:rules`.
+4. **Firestore → colección `allowed`:** un documento por cada correo autorizado (ver arriba).
+
+## Publicación (GitHub Pages)
+
+Una sola vez: GitHub → *Settings* → *Pages* → *Source*: **GitHub Actions**.
+
+Después, cada cambio que entra a `main` se publica solo (workflow `Publicar en GitHub Pages`).
+
+## Desarrollo
+
+Requisitos: Node 22 y Java 21 (para los emuladores de Firebase).
+
+```bash
+npm install
+```
+
+```bash
+npm run dev          # app contra el Firebase real
+```
+
+```bash
+npm run dev:emu      # app contra emuladores locales, con login simulado
+```
+
+### Modo emulador y login simulado
+
+`npm run dev:emu` arranca los emuladores de Firebase (proyecto `demo-family-tab`, nunca toca datos reales), da acceso a `ana@`, `luis@` y `pepe@example.com`, y abre la app.
+
+En ese modo la pantalla de inicio muestra un recuadro **Modo de prueba** para entrar con cualquier correo sin usar Google. Un correo fuera de la lista se rechaza igual que en producción. Ese recuadro y todo su código **no existen en el build de producción**.
+
+| Comando | Qué hace |
+|---|---|
+| `npm run lint` | Revisión de estilo (oxlint) |
+| `npm run typecheck` | Revisión de tipos |
+| `npm test` | Pruebas unitarias |
+| `npm run test:rules` | Prueba `firestore.rules` contra el emulador |
+| `npm run test:e2e` | Pruebas de punta a punta (Playwright) sobre el build, en iPhone y escritorio, con login simulado |
+| `npm run build` | Compila a `dist/` |
+| `node scripts/make-icons.mjs` | Regenera los íconos desde `scripts/icon.svg` |
+
+## Estructura
+
+```
+src/
+  firebase/   configuración e inicio de Firebase
+  auth/       sesión y comprobación de acceso
+  pages/      pantallas
+  components/ piezas reutilizables
+  strings.ts  todos los textos en español
+firestore.rules       reglas de seguridad
+tests/rules/          pruebas de las reglas
+e2e/                  pruebas de punta a punta
+```
