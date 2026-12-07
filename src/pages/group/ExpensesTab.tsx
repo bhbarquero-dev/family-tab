@@ -1,15 +1,15 @@
-import { BlockTitle, Button, Block, List, ListItem } from 'konsta/react'
-import { PlusIcon } from '../../components/icons'
+import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonNote } from '@ionic/react'
+import { add } from 'ionicons/icons'
 import type { Entry } from '../../data/types'
 import { splitByShares } from '../../lib/debts'
 import { formatAmount } from '../../lib/money'
 import { paymentPhrase } from '../../lib/phrases'
-import { useGroupData, type GroupData } from './GroupLayout'
+import { useGroupData, type GroupData } from './groupData'
 
 const monthFmt = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' })
 const dayFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short' })
 
-const Pending = () => <span className="ml-1 rounded bg-amber-100 px-1.5 text-[13px] text-amber-800">Sin enviar</span>
+const Pending = () => <span className="pending-badge">Sin enviar</span>
 
 function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
   const { group, name, me } = data
@@ -17,38 +17,42 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
 
   if (entry.kind === 'settlement') {
     return (
-      <ListItem
-        link
-        href={`#/g/${group.id}/pago/${entry.id}`}
-        media={<span className="text-[22px]" aria-hidden="true">💸</span>}
-        title={<span className="font-semibold">{paymentPhrase(entry.from, entry.to, me, name)}</span>}
-        after={<span className="money font-semibold text-green-700">{formatAmount(entry.amount, entry.currency)}</span>}
-        subtitle={
-          <>
+      <IonItem routerLink={`/pago/${group.id}/${entry.id}`} detail>
+        <span slot="start" className="entry-icon" aria-hidden="true">
+          💸
+        </span>
+        <IonLabel>
+          <h2>{paymentPhrase(entry.from, entry.to, me, name)}</h2>
+          <p>
             {date}
             {entry.pending && <Pending />}
-          </>
-        }
-      />
+          </p>
+        </IonLabel>
+        <IonNote slot="end" color="success" className="money entry-amount">
+          {formatAmount(entry.amount, entry.currency)}
+        </IonNote>
+      </IonItem>
     )
   }
 
   const myShare = splitByShares(entry.amount, entry.shares)[me]
   return (
-    <ListItem
-      link
-      href={`#/g/${group.id}/gasto/${entry.id}`}
-      media={<span className="text-[22px]" aria-hidden="true">🧾</span>}
-      title={<span className="font-semibold">{entry.title}</span>}
-      after={<span className="money font-semibold text-black">{formatAmount(entry.amount, entry.currency)}</span>}
-      subtitle={
-        <>
-          {entry.paidBy === me ? 'Pagaste tú' : `Pagó ${name(entry.paidBy)}`} · <span className="whitespace-nowrap">{date}</span>
+    <IonItem routerLink={`/gasto/${group.id}/${entry.id}`} detail>
+      <span slot="start" className="entry-icon" aria-hidden="true">
+        🧾
+      </span>
+      <IonLabel>
+        <h2>{entry.title}</h2>
+        <p>
+          {entry.paidBy === me ? 'Pagaste tú' : `Pagó ${name(entry.paidBy)}`} · <span className="money">{date}</span>
           {entry.pending && <Pending />}
-        </>
-      }
-      text={myShare ? `Tu parte: ${formatAmount(myShare, entry.currency)}` : undefined}
-    />
+        </p>
+        {myShare ? <p>{`Tu parte: ${formatAmount(myShare, entry.currency)}`}</p> : null}
+      </IonLabel>
+      <IonNote slot="end" className="money entry-amount">
+        {formatAmount(entry.amount, entry.currency)}
+      </IonNote>
+    </IonItem>
   )
 }
 
@@ -67,26 +71,29 @@ export function ExpensesTab() {
 
   return (
     <>
-      <div className="mx-4 mt-2">
-        <Button large rounded href={`#/g/${group.id}/gasto/nuevo`} className="!gap-2">
-          <PlusIcon /> Agregar gasto
-        </Button>
+      <div className="actions" style={{ marginTop: 8 }}>
+        <IonButton expand="block" shape="round" routerLink={`/gasto/${group.id}/nuevo`}>
+          <IonIcon slot="start" icon={add} aria-hidden="true" />
+          Agregar gasto
+        </IonButton>
       </div>
 
       {entries.length === 0 ? (
-        <Block strong inset className="text-center">
-          <p className="font-semibold">Todavía no hay gastos.</p>
-          <p className="mt-1 text-black/60">Toca "Agregar gasto" para anotar el primero.</p>
-        </Block>
+        <div className="card center">
+          <p style={{ margin: 0, fontWeight: 600 }}>Todavía no hay gastos.</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>
+            Toca "Agregar gasto" para anotar el primero.
+          </p>
+        </div>
       ) : (
         months.map((m) => (
           <section key={m.label} aria-label={m.label}>
-            <BlockTitle component="h2">{m.label}</BlockTitle>
-            <List strong inset>
+            <h2 className="section-title">{m.label}</h2>
+            <IonList inset>
               {m.items.map((e) => (
                 <EntryItem key={`${e.kind}-${e.id}`} entry={e} data={data} />
               ))}
-            </List>
+            </IonList>
           </section>
         ))
       )}

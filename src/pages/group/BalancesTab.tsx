@@ -1,8 +1,8 @@
-import { Block, BlockTitle, Button, List, ListItem } from 'konsta/react'
+import { IonButton, IonItem, IonLabel, IonList, IonNote } from '@ionic/react'
 import { simplifyDebts } from '../../lib/debts'
 import { CURRENCIES, CURRENCY_INFO, formatAmount } from '../../lib/money'
 import { debtPhrase } from '../../lib/phrases'
-import { useGroupData } from './GroupLayout'
+import { useGroupData } from './groupData'
 
 export function BalancesTab() {
   const { balances, group, members, name, me } = useGroupData()
@@ -10,13 +10,15 @@ export function BalancesTab() {
 
   if (used.length === 0) {
     return (
-      <Block strong inset className="text-center" role="status">
-        <p className="text-[40px]" aria-hidden="true">
+      <div className="card center" role="status">
+        <p style={{ margin: 0, fontSize: '2.4rem' }} aria-hidden="true">
           ✅
         </p>
-        <p className="font-semibold">Todo está saldado.</p>
-        <p className="mt-1 text-black/60">Nadie le debe nada a nadie.</p>
-      </Block>
+        <p style={{ margin: 0, fontWeight: 600 }}>Todo está saldado.</p>
+        <p className="muted" style={{ margin: '4px 0 0' }}>
+          Nadie le debe nada a nadie.
+        </p>
+      </div>
     )
   }
 
@@ -27,59 +29,51 @@ export function BalancesTab() {
         const transfers = simplifyDebts(b)
         return (
           <section key={currency} aria-labelledby={`bal-${currency}`}>
-            <BlockTitle large component="h2" id={`bal-${currency}`}>
+            <h2 className="section-title big" id={`bal-${currency}`}>
               {CURRENCY_INFO[currency].symbol} {CURRENCY_INFO[currency].name}
-            </BlockTitle>
+            </h2>
 
-            <BlockTitle>Quién le debe a quién</BlockTitle>
-            <List strong inset>
+            <h3 className="section-title">Quién le debe a quién</h3>
+            <IonList inset>
               {transfers.map((t) => (
-                <ListItem
-                  key={`${t.from}-${t.to}`}
-                  title={
-                    <span className="text-[18px] font-semibold">
-                      {debtPhrase(t.from, t.to, me, name, formatAmount(t.amount, currency))}
-                    </span>
-                  }
-                  text={
-                    <Button
-                      tonal
-                      rounded
-                      className="mt-2 !w-auto"
-                      href={`#/g/${group.id}/pago/nuevo?from=${t.from}&to=${t.to}&currency=${currency}&amount=${t.amount}`}
+                <IonItem key={`${t.from}-${t.to}`} lines="full">
+                  <IonLabel className="ion-text-wrap">
+                    <h2 className="debt-phrase">{debtPhrase(t.from, t.to, me, name, formatAmount(t.amount, currency))}</h2>
+                    <IonButton
+                      shape="round"
+                      fill="solid"
+                      className="mark-paid"
+                      routerLink={`/pago/${group.id}/nuevo?from=${t.from}&to=${t.to}&currency=${currency}&amount=${t.amount}`}
                     >
                       Marcar como pagado
-                    </Button>
-                  }
-                />
+                    </IonButton>
+                  </IonLabel>
+                </IonItem>
               ))}
-            </List>
+            </IonList>
 
-            <BlockTitle>Saldo de cada persona</BlockTitle>
-            <List strong inset>
+            <h3 className="section-title">Saldo de cada persona</h3>
+            <IonList inset>
               {members.map((m) => {
                 const v = b[m.id] ?? 0
                 return (
-                  <ListItem
-                    key={m.id}
-                    title={m.id === me ? `${m.name} (tú)` : m.name}
-                    after={
-                      <span className={`money font-semibold ${v > 0 ? 'text-green-700' : v < 0 ? 'text-red-600' : 'text-black/50'}`}>
-                        {v > 0 ? 'Le deben ' : v < 0 ? 'Debe ' : ''}
-                        {v === 0 ? 'Al día' : formatAmount(Math.abs(v), currency)}
-                      </span>
-                    }
-                  />
+                  <IonItem key={m.id}>
+                    <IonLabel>{m.id === me ? `${m.name} (tú)` : m.name}</IonLabel>
+                    <IonNote slot="end" color={v > 0 ? 'success' : v < 0 ? 'danger' : 'medium'} className="money balance">
+                      {v > 0 ? 'Le deben ' : v < 0 ? 'Debe ' : ''}
+                      {v === 0 ? 'Al día' : formatAmount(Math.abs(v), currency)}
+                    </IonNote>
+                  </IonItem>
                 )
               })}
-            </List>
+            </IonList>
           </section>
         )
       })}
-      <div className="mx-4 mt-4">
-        <Button large rounded outline href={`#/g/${group.id}/pago/nuevo`}>
+      <div className="actions">
+        <IonButton expand="block" shape="round" fill="outline" routerLink={`/pago/${group.id}/nuevo`}>
           Registrar otro pago
-        </Button>
+        </IonButton>
       </div>
     </>
   )

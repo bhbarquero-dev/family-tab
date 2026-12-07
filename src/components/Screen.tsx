@@ -1,40 +1,60 @@
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Navbar, NavbarBackLink, Page } from 'konsta/react'
+import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar, useIonRouter } from '@ionic/react'
+import { chevronBack } from 'ionicons/icons'
 import { OfflineBanner } from './OfflineBanner'
 import { SaveErrorBanner } from './SaveError'
 
 type Props = {
   title: string
-  /** Ruta a la que vuelve el botón "‹". El texto no se ve; lo lee VoiceOver. */
-  back?: { to: string; label: string }
+  /**
+   * Botón "‹" para volver. `label` no se ve: lo lee VoiceOver. `to` se usa si no hay
+   * pantalla anterior; con `parent`, siempre va a `to` (pestañas: "‹" lleva a Mis grupos,
+   * no a la pestaña vista antes).
+   */
+  back?: { to: string; label: string; parent?: boolean }
   right?: ReactNode
   children: ReactNode
-  bottom?: ReactNode
 }
 
-/** Pantalla estándar: barra de navegación iOS + contenido centrado en PC. */
-/** Siempre título grande (estilo iOS): no se encima con el botón de volver. */
-export function Screen({ title, back, right, children, bottom }: Props) {
-  const navigate = useNavigate()
+/**
+ * Pantalla estándar de iOS: barra superior con título que se agranda arriba del
+ * contenido y se encoge al hacer scroll. En PC el contenido queda centrado.
+ */
+export function Screen({ title, back, right, children }: Props) {
+  const router = useIonRouter()
   return (
-    <Page>
-      <Navbar
-        title={title}
-        className="app-navbar"
-        large
-        transparent
-        left={back && <NavbarBackLink showText={false} aria-label={back.label} onClick={() => navigate(back.to)} />}
-        right={right}
-      />
-      <OfflineBanner />
-      <div className="content">
-        {/* La barra de iOS muestra el título; este h1 es para VoiceOver y la navegación por encabezados. */}
-        <h1 className="sr-only">{title}</h1>
-        <SaveErrorBanner />
-        {children}
-      </div>
-      {bottom}
-    </Page>
+    <IonPage>
+      <IonHeader>
+        <IonToolbar>
+          {back && (
+            <IonButtons slot="start">
+              {back.parent ? (
+                <IonButton aria-label={back.label} onClick={() => router.push(back.to, 'back', 'pop')}>
+                  <IonIcon slot="icon-only" icon={chevronBack} className="back-chevron" />
+                </IonButton>
+              ) : (
+                <IonBackButton text="" defaultHref={back.to} aria-label={back.label} />
+              )}
+            </IonButtons>
+          )}
+          <IonTitle aria-hidden="true">{title}</IonTitle>
+          {right && <IonButtons slot="end">{right}</IonButtons>}
+        </IonToolbar>
+      </IonHeader>
+      <IonContent fullscreen>
+        <IonHeader collapse="condense">
+          <IonToolbar>
+            <IonTitle size="large">
+              <h1 className="large-title">{title}</h1>
+            </IonTitle>
+          </IonToolbar>
+        </IonHeader>
+        <OfflineBanner />
+        <div className="content">
+          <SaveErrorBanner />
+          {children}
+        </div>
+      </IonContent>
+    </IonPage>
   )
 }

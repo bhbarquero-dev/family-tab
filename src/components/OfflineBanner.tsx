@@ -16,7 +16,7 @@ export function OfflineBanner() {
   }, [])
   if (online) return null
   return (
-    <div className="bg-neutral-700 px-4 py-2 text-center text-[15px] font-semibold text-white" role="status">
+    <div className="offline-bar" role="status">
       {t.offline}
     </div>
   )

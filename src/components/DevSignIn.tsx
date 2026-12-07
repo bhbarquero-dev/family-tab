@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { BlockFooter, BlockTitle, Button, List, ListInput } from 'konsta/react'
+import { IonButton, IonInput, IonItem, IonList } from '@ionic/react'
 import { signInAsTestUser } from '../firebase/app'
 
 /** Login simulado. Solo se muestra con emuladores (desarrollo y CI). */
@@ -18,23 +18,26 @@ export function DevSignIn() {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Login de prueba" className="text-left">
-      <BlockTitle>Modo de prueba</BlockTitle>
-      <List strong inset>
-        <ListInput
-          label={<label htmlFor="dev-email">Correo</label>}
-          inputId="dev-email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={error ?? undefined}
-        />
-      </List>
-      <BlockFooter>Emuladores activos. Entra con cualquier correo sin usar Google.</BlockFooter>
-      <div className="mx-4 mt-3">
-        <Button large rounded tonal type="submit">
+    <form onSubmit={submit} aria-label="Login de prueba" style={{ textAlign: 'left' }}>
+      <h2 className="section-title">Modo de prueba</h2>
+      <IonList inset>
+        <IonItem>
+          <IonInput
+            label="Correo"
+            labelPlacement="stacked"
+            type="email"
+            value={email}
+            onIonInput={(e) => setEmail(String(e.detail.value ?? ''))}
+            className={error ? 'ion-invalid ion-touched' : undefined}
+            errorText={error ?? undefined}
+          />
+        </IonItem>
+      </IonList>
+      <p className="footnote">Emuladores activos. Entra con cualquier correo sin usar Google.</p>
+      <div className="actions">
+        <IonButton type="submit" expand="block" shape="round" fill="outline">
           Entrar como usuario de prueba
-        </Button>
+        </IonButton>
       </div>
     </form>
   )

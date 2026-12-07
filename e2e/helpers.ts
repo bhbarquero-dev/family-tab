@@ -2,7 +2,7 @@ import { expect, type Browser, type BrowserContextOptions, type Page } from '@pl
 
 /** Toca un enlace o botón por su texto (en iOS los enlaces con forma de botón se anuncian como botón). */
 export const tap = (page: Page, name: string | RegExp) =>
-  page.getByRole('link', { name }).or(page.getByRole('button', { name })).first().click()
+  page.getByRole('link', { name }).or(page.getByRole('button', { name })).filter({ visible: true }).first().click()
 
 /** En Safari de iPhone primero aparece la guía de instalación; se salta. */
 export async function openLogin(page: Page) {
@@ -55,11 +55,11 @@ export async function addExpense(page: Page, o: ExpenseOpts) {
 
 export async function fillExpense(page: Page, o: Partial<ExpenseOpts>) {
   if (o.title !== undefined) await page.getByLabel('¿Qué fue?').fill(o.title)
-  if (o.currency) await page.getByRole('group', { name: 'Moneda' }).getByRole('button', { name: o.currency }).click()
+  if (o.currency) await pickCurrency(page, o.currency)
   if (o.amount !== undefined) await page.getByLabel('¿Cuánto?').fill(o.amount)
   if (o.paidBy) await page.getByRole('radiogroup', { name: 'Quién pagó' }).getByRole('radio', { name: o.paidBy }).click()
   if (o.parts) {
-    for (const row of await page.locator('.share-list li').all()) {
+    for (const row of await page.locator('.share-list ion-item').filter({ visible: true }).all()) {
       const name = (await row.locator('.share-name').innerText()).trim()
       const want = o.parts[name] ?? 0
       const box = row.getByRole('checkbox')
@@ -70,4 +70,22 @@ export async function fillExpense(page: Page, o: Partial<ExpenseOpts>) {
 }
 
 export const tab = (page: Page, name: 'Gastos' | 'Saldos' | 'Grupo') =>
-  page.getByRole('navigation', { name: 'Secciones del grupo' }).getByRole('link', { name })
+  page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab', { name })
+
+/** Botón de moneda del control segmentado ("Colones", "Dólares", "Euros"). */
+export const currencyTab = (page: Page, name: string) =>
+  page.getByRole('tablist', { name: 'Moneda' }).filter({ visible: true }).getByRole('tab', { name })
+
+/** Toca una moneda (se toca el botón de Ionic, no su parte interna). */
+export const pickCurrency = (page: Page, name: string) =>
+  page.getByRole('tablist', { name: 'Moneda' }).filter({ visible: true }).locator('ion-segment-button', { hasText: name }).click()
+
+/**
+ * Ninguna pantalla quedó transparente a mitad de una transición de Ionic.
+ * (Playwright considera "visible" algo con opacidad 0, así que hay que revisarlo aparte.)
+ */
+export const expectNoInvisiblePages = (page: Page) => expect(page.locator('.ion-page-invisible')).toHaveCount(0)
+
+/** Toca un botón de la alerta de iOS que está abierta. */
+export const alertButton = (page: Page, name: string) =>
+  page.locator('ion-alert').getByRole('button', { name, exact: true })
