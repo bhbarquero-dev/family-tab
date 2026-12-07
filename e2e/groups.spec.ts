@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { USERS, allow, resetEmulators } from './emulator'
-import { addExpense, alertButton, expectNoInvisiblePages, createGroup, currencyTab, field, fillExpense, personPage, tab, tap } from './helpers'
+import { addExpense, alertButton, countAnimations, expectNoInvisiblePages, createGroup, currencyTab, field, fillExpense, personPage, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
@@ -131,9 +131,12 @@ test.describe('con un grupo de dos', () => {
     await tap(page, 'Agregar gasto')
     await expect(page.getByRole('heading', { name: 'Nuevo gasto' })).toBeVisible()
     await expectNoInvisiblePages(page)
+    const animations = await countAnimations(page)
     await tap(page, 'Volver')
     await expect(page.getByRole('heading', { name: 'Familia' })).toBeVisible()
     await expect(page.getByText('Todavía no hay gastos.')).toBeVisible()
+    // Los "atrás" de la app sí se animan (también en iPhone).
+    expect(await animations()).toBeGreaterThan(0)
     await expectNoInvisiblePages(page)
     // Cambiar de pestaña después de volver muestra la pestaña (no una pantalla vacía).
     await tab(page, 'Saldos').click()
@@ -179,13 +182,16 @@ test.describe('con un grupo de dos', () => {
     await (await edgeSwipe(page))(370)
     await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
 
-    // El gesto de iOS es un "atrás" del historial: una pantalla por gesto.
+    // El gesto de iOS es un "atrás" del historial: una pantalla por gesto, y sin la
+    // animación de Ionic (iOS ya animó al deslizar; si no, se vería dos veces).
+    const animations = await countAnimations(page)
     await page.evaluate(() => history.back())
     await expect(page).toHaveURL(/#\/g\/[^/]+\/gastos$/)
     await expect(page.getByText('Pan', { exact: true }).filter({ visible: true })).toBeVisible()
     await page.evaluate(() => history.back())
     await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
     await expectNoInvisiblePages(page)
+    expect(await animations()).toBe(0)
 
     // Y se puede volver a entrar al grupo (una sola pantalla del grupo, no duplicada) y al gasto.
     await page.getByRole('link', { name: /Familia/ }).filter({ visible: true }).click()
