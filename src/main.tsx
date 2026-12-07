@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { setupIonicReact } from '@ionic/react'
 import { App } from './App'
 import { AuthProvider } from './auth/AuthContext'
-import { isIOS, isStandalone } from './platform'
+import { isIOS } from './platform'
 
 import '@ionic/react/css/core.css'
 import '@ionic/react/css/normalize.css'
@@ -16,9 +16,9 @@ import './styles.css'
 // Estilo iOS en todos lados (también en PC), para que la familia vea siempre lo mismo.
 setupIonicReact({
   mode: 'ios',
-  // En Safari (sin instalar) el iPhone ya tiene su propio "deslizar para volver": si
-  // Ionic también lo hiciera, un solo gesto retrocedería dos pantallas.
-  swipeBackEnabled: isStandalone() || !isIOS(),
+  // El iPhone ya tiene su propio "deslizar para volver" (en Safari y también con la app
+  // instalada): si Ionic también lo hiciera, un solo gesto retrocedería dos pantallas.
+  swipeBackEnabled: !isIOS(),
 })
 
 createRoot(document.getElementById('root')!).render(

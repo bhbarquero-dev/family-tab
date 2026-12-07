@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { USERS, allow, resetEmulators } from './emulator'
 import { addExpense, alertButton, expectNoInvisiblePages, createGroup, currencyTab, field, fillExpense, personPage, tab, tap } from './helpers'
 
@@ -144,21 +144,12 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
   })
 
-  test('deslizar desde el borde vuelve a la lista, no a Mis grupos (app instalada)', async ({ page, browserName, isMobile }) => {
-    test.skip(browserName !== 'chromium' || !isMobile, 'el gesto táctil se simula con Chromium')
-    // Como la app instalada en el iPhone (en Safari el gesto lo hace el propio navegador).
-    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }))
-    await page.reload()
-    await addExpense(page, { title: 'Pan', amount: '1000' })
-    await tap(page, /Pan/)
-    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
-    await page.waitForTimeout(500)
-
+  /** Arrastra el dedo desde el borde izquierdo hasta `to`; si `back`, regresa un poco antes de soltar (cancela). */
+  async function edgeSwipe(page: Page) {
     const cdp = await page.context().newCDPSession(page)
     const touch = (type: string, x: number) =>
       cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 400 }] })
-    /** Arrastra desde el borde hasta `to`; si `back`, regresa un poco antes de soltar (cancela). */
-    const swipe = async (to: number, back = false) => {
+    return async (to: number, back = false) => {
       await touch('touchStart', 3)
       for (let x = 10; x <= to; x += 10) {
         await touch('touchMove', x)
@@ -171,6 +162,51 @@ test.describe('con un grupo de dos', () => {
       await touch('touchEnd', to)
       await page.waitForTimeout(800)
     }
+  }
+
+  test('iPhone: deslizar retrocede una sola pantalla y luego se puede volver a entrar al grupo', async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== 'chromium' || !isMobile, 'el gesto táctil se simula con Chromium')
+    // App instalada en el iPhone: iOS hace su propio "atrás" (en Safari y también instalada),
+    // así que Ionic no debe sumar el suyo (antes, un gesto retrocedía dos pantallas).
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }))
+    await page.reload()
+    await addExpense(page, { title: 'Pan', amount: '1000' })
+    await tap(page, /Pan/)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await page.waitForTimeout(500)
+
+    // El dedo en el borde no mueve nada dentro de la app: eso lo hace iOS.
+    await (await edgeSwipe(page))(370)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+
+    // El gesto de iOS es un "atrás" del historial: una pantalla por gesto.
+    await page.evaluate(() => history.back())
+    await expect(page).toHaveURL(/#\/g\/[^/]+\/gastos$/)
+    await expect(page.getByText('Pan', { exact: true }).filter({ visible: true })).toBeVisible()
+    await page.evaluate(() => history.back())
+    await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
+    await expectNoInvisiblePages(page)
+
+    // Y se puede volver a entrar al grupo (una sola pantalla del grupo, no duplicada) y al gasto.
+    await page.getByRole('link', { name: /Familia/ }).filter({ visible: true }).click()
+    await expect(page).toHaveURL(/#\/g\/[^/]+\/gastos$/)
+    await expect(page.getByText('Pan', { exact: true }).filter({ visible: true })).toHaveCount(1)
+    await tap(page, /Pan/)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+  })
+
+  test('fuera del iPhone, deslizar desde el borde vuelve a la lista, no a Mis grupos', async ({ page, browserName, isMobile }) => {
+    test.skip(browserName !== 'chromium' || !isMobile, 'el gesto táctil se simula con Chromium')
+    // Teléfono Android: ahí el gesto de volver lo hace Ionic.
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' }),
+    )
+    await page.reload()
+    await addExpense(page, { title: 'Pan', amount: '1000' })
+    await tap(page, /Pan/)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await page.waitForTimeout(500)
+    const swipe = await edgeSwipe(page)
 
     // Si se arrepiente a medio gesto, se queda en el formulario con lo escrito.
     await field(page, '¿Qué fue?').fill('Pan integral')
