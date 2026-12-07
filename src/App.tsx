@@ -1,9 +1,18 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/context'
 import { OfflineBanner } from './components/OfflineBanner'
-import { Home } from './pages/Home'
+import { ToastProvider } from './components/Toast'
+import { Groups } from './pages/Groups'
+import { BalancesTab } from './pages/group/BalancesTab'
+import { ExpenseForm } from './pages/group/ExpenseForm'
+import { ExpensesTab } from './pages/group/ExpensesTab'
+import { GroupLayout } from './pages/group/GroupLayout'
+import { GroupTab } from './pages/group/GroupTab'
+import { SettlementForm } from './pages/group/SettlementForm'
 import { Login } from './pages/Login'
+import { NewGroup } from './pages/NewGroup'
 import { NoAccess } from './pages/NoAccess'
+import { Profile } from './pages/Profile'
 import { t } from './strings'
 
 function Gate() {
@@ -36,7 +45,19 @@ function Gate() {
     case 'allowed':
       return (
         <Routes>
-          <Route path="/" element={<Home user={state.user} />} />
+          <Route path="/" element={<Groups />} />
+          <Route path="/perfil" element={<Profile />} />
+          <Route path="/nuevo-grupo" element={<NewGroup />} />
+          <Route path="/g/:gid" element={<GroupLayout />}>
+            <Route index element={<Navigate to="gastos" replace />} />
+            <Route path="gastos" element={<ExpensesTab />} />
+            <Route path="saldos" element={<BalancesTab />} />
+            <Route path="grupo" element={<GroupTab />} />
+            <Route path="gasto/nuevo" element={<ExpenseForm />} />
+            <Route path="gasto/:eid" element={<ExpenseForm key="edit" />} />
+            <Route path="pago/nuevo" element={<SettlementForm />} />
+            <Route path="pago/:sid" element={<SettlementForm key="edit" />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )
@@ -46,8 +67,10 @@ function Gate() {
 export function App() {
   return (
     <HashRouter>
-      <OfflineBanner />
-      <Gate />
+      <ToastProvider>
+        <OfflineBanner />
+        <Gate />
+      </ToastProvider>
     </HashRouter>
   )
 }

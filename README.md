@@ -5,6 +5,16 @@ Los gastos de la familia, claros y en orden. Una app al estilo Tricount para reg
 - Pensada para iPhone (se instala desde Safari en la pantalla de inicio) y también funciona en PC.
 - Solo entran las cuentas de Google autorizadas.
 - Monedas: colones, dólares y euros, con saldos separados por moneda (sin conversión).
+- Grupos (por ejemplo "Casa" o "Paseo"), gastos divididos en partes iguales o por partes, saldos de quién le debe a quién y registro de pagos (incluso parciales).
+- Funciona sin conexión: los cambios se guardan y se envían al volver la señal.
+
+## Cómo se usa
+
+1. **Crear grupo:** nombre, monedas y quiénes participan.
+2. **Agregar gasto:** qué fue, cuánto, quién pagó y entre quiénes. Con − y + se le dan más partes a alguien.
+3. **Saldos:** muestra, por moneda, quién le debe a quién. "Marcar como pagado" registra el pago.
+4. Tocar un gasto o pago permite editarlo o borrarlo (con opción de "Deshacer").
+5. **Mi perfil:** cambiar el nombre que ven los demás (por ejemplo "Mamá").
 
 App: https://bhbarquero-dev.github.io/family-tab/
 
@@ -78,9 +88,11 @@ En ese modo la pantalla de inicio muestra un recuadro **Modo de prueba** para en
 src/
   firebase/   configuración e inicio de Firebase
   auth/       sesión y comprobación de acceso
+  data/       lectura y escritura en Firestore
+  lib/        dinero, cálculo de deudas y frases (con pruebas)
   pages/      pantallas
   components/ piezas reutilizables
-  strings.ts  todos los textos en español
+  strings.ts  textos compartidos
 firestore.rules       reglas de seguridad
 tests/rules/          pruebas de las reglas
 e2e/                  pruebas de punta a punta
