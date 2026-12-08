@@ -1,6 +1,5 @@
-import { IonButton, IonCheckbox, IonItem, IonLabel, IonList, IonNote, IonRadio, IonRadioGroup, IonSegment, IonSegmentButton } from '@ionic/react'
-import { splitByShares, type Shares } from '../lib/debts'
-import { CURRENCY_INFO, formatAmount, type Currency } from '../lib/money'
+import { IonItem, IonLabel, IonList, IonRadio, IonRadioGroup, IonSegment, IonSegmentButton } from '@ionic/react'
+import { CURRENCY_INFO, type Currency } from '../lib/money'
 
 /** Control segmentado de iOS para elegir una moneda. */
 export function CurrencySegmented({
@@ -58,60 +57,6 @@ export function PersonList({
           </IonItem>
         ))}
       </IonRadioGroup>
-    </IonList>
-  )
-}
-
-/** Entre quiénes se divide: casilla por persona y − / + para dar más partes. */
-export function ShareList({
-  people,
-  shares,
-  onChange,
-  amount,
-  currency,
-}: {
-  people: { id: string; name: string }[]
-  shares: Shares
-  onChange: (s: Shares) => void
-  amount: number | null
-  currency: Currency
-}) {
-  const split = amount ? splitByShares(amount, shares) : {}
-  const set = (id: string, parts: number) => {
-    const next = { ...shares }
-    if (parts <= 0) delete next[id]
-    else next[id] = Math.min(parts, 20)
-    onChange(next)
-  }
-  return (
-    <IonList inset className="share-list">
-      {people.map((p) => {
-        const parts = shares[p.id] ?? 0
-        const on = parts > 0
-        const detail = on
-          ? `${parts} ${parts === 1 ? 'parte' : 'partes'}${amount ? ` · ${formatAmount(split[p.id] ?? 0, currency)}` : ''}`
-          : 'No participa'
-        return (
-          <IonItem key={p.id} className="share-row">
-            {/* Toda la fila (nombre incluido) marca o desmarca, como en iOS. */}
-            <IonCheckbox checked={on} labelPlacement="end" justify="start" onIonChange={() => set(p.id, on ? 0 : 1)}>
-              <span className="share-name">{p.name}</span>
-              <br />
-              <IonNote className="share-detail">{detail}</IonNote>
-            </IonCheckbox>
-            {on && (
-              <div slot="end" className="parts-buttons" role="group" aria-label={`Partes de ${p.name}`}>
-                <IonButton fill="outline" shape="round" aria-label={`Quitar una parte a ${p.name}`} onClick={() => set(p.id, parts - 1)}>
-                  −
-                </IonButton>
-                <IonButton fill="outline" shape="round" aria-label={`Agregar una parte a ${p.name}`} onClick={() => set(p.id, parts + 1)}>
-                  +
-                </IonButton>
-              </div>
-            )}
-          </IonItem>
-        )
-      })}
     </IonList>
   )
 }

@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test'
 import { expect, mockRates, test, todayCR } from './fixtures'
 import { USERS, allow, getDocument, removeField, resetEmulators } from './emulator'
-import { addExpense, alertButton, countAnimations, expectNoInvisiblePages, createGroup, currencyTab, field, fillExpense, personPage, tab, tap } from './helpers'
+import { addExpense, alertButton, countAnimations, expectNoInvisiblePages, createGroup, field, fillExpense, personPage, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
@@ -63,9 +63,9 @@ test.describe('con un grupo de dos', () => {
   test('dividir por partes', async ({ page }) => {
     await tap(page, 'Agregar gasto')
     await fillExpense(page, { title: 'Cena', amount: '9000', parts: { ana: 2, luis: 1 } })
-    await expect(page.locator('.share-list')).toContainText('2 partes')
-    await expect(page.locator('.share-list')).toContainText('₡6 000')
-    await expect(page.locator('.share-list')).toContainText('₡3 000')
+    await expect(page.locator('.split-list')).toContainText('2 partes')
+    await expect(page.locator('.split-list')).toContainText('₡6 000')
+    await expect(page.locator('.split-list')).toContainText('₡3 000')
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
 
     await tab(page, 'Saldos').click()
@@ -73,12 +73,11 @@ test.describe('con un grupo de dos', () => {
   })
 
   test('un gasto en otra moneda se convierte a la moneda del grupo', async ({ page }) => {
-    const pressed = (name: string) =>
-      expect(currencyTab(page, name)).toHaveAttribute('aria-selected', 'true')
+    const pressed = (code: string) => expect(field(page, 'Moneda')).toHaveValue(code)
 
     // Todo gasto empieza en la moneda del grupo (colones), aunque el último fuera en otra.
     await tap(page, 'Agregar gasto')
-    await pressed('Colones')
+    await pressed('CRC')
     await fillExpense(page, { title: 'Pan', amount: '2000' })
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
 
@@ -92,8 +91,8 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByText('Pagado en $10,00')).toBeVisible()
 
     await tap(page, 'Agregar gasto')
-    await pressed('Colones')
-    await expect(field(page, '¿Qué fue?')).toHaveValue('')
+    await pressed('CRC')
+    await expect(field(page, 'Título')).toHaveValue('')
 
     // Encabezado del mes, con solo la primera letra en mayúscula ("Diciembre de 2026").
     await tap(page, 'Volver')
@@ -300,10 +299,10 @@ test.describe('con un grupo de dos', () => {
     const swipe = await edgeSwipe(page)
 
     // Si se arrepiente a medio gesto, se queda en el formulario con lo escrito.
-    await field(page, '¿Qué fue?').fill('Pan integral')
+    await field(page, 'Título').fill('Pan integral')
     await swipe(120, true)
     await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
-    await expect(field(page, '¿Qué fue?')).toHaveValue('Pan integral')
+    await expect(field(page, 'Título')).toHaveValue('Pan integral')
 
     // Un gesto completo vuelve a la lista del grupo (sin guardar el cambio).
     await swipe(370)
@@ -313,12 +312,12 @@ test.describe('con un grupo de dos', () => {
 
   test('cambiar de pestaña a medio formulario no borra lo escrito', async ({ page }) => {
     await tap(page, 'Agregar gasto')
-    await field(page, '¿Qué fue?').fill('Farmacia')
+    await field(page, 'Título').fill('Farmacia')
     await tab(page, 'Saldos').click()
     await expect(page.getByText('Todo está saldado.')).toBeVisible()
     await tab(page, 'Gastos').click()
     await expect(page.getByRole('heading', { name: 'Nuevo gasto' })).toBeVisible()
-    await expect(field(page, '¿Qué fue?')).toHaveValue('Farmacia')
+    await expect(field(page, 'Título')).toHaveValue('Farmacia')
   })
 
   test('crear un grupo lleva directo al grupo, sin avisos', async ({ page }) => {

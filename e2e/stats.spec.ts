@@ -25,12 +25,12 @@ async function editPage(page: Page) {
   await expectNoInvisiblePages(page)
   return page.locator('.ion-page:not(.ion-page-hidden):has(> ion-content h1.large-title:text-is("Editar gasto"))')
 }
-const categorySelect = (form: Locator) => form.locator('ion-select').filter({ visible: true })
+/** Opción elegida en el combo de categoría. */
+const categorySelect = (form: Locator) => form.locator('select[aria-label="Categoría"]').filter({ visible: true })
+const shownCategory = (form: Locator) => categorySelect(form).locator('option:checked')
 const save = (form: Locator) => form.getByRole('button', { name: 'Guardar cambios' }).filter({ visible: true }).click()
-const pickCategory = async (page: Page, form: Locator, name: string) => {
-  await categorySelect(form).click()
-  await page.locator('ion-action-sheet button', { hasText: name }).click()
-}
+const pickCategory = (form: Locator, name: string) =>
+  categorySelect(form).selectOption(name === '(automática)' ? 'auto' : { label: name })
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -62,8 +62,8 @@ test.describe('con un grupo de dos', () => {
     await row(page, 'Por categoría', 'Otros').click()
     await page.getByText('Cosas varias', { exact: true }).filter({ visible: true }).click()
     let form = await editPage(page)
-    await expect(categorySelect(form)).toContainText('Otros (automática)')
-    await pickCategory(page, form, 'Regalos')
+    await expect(shownCategory(form)).toContainText('Otros (automática)')
+    await pickCategory(form, '🎁 Regalos')
     await save(form)
 
     // Vuelve a Estadísticas, ya con la categoría corregida.
@@ -74,8 +74,8 @@ test.describe('con un grupo de dos', () => {
     await tab(page, 'Gastos').click()
     await page.getByText('Cosas varias', { exact: true }).click()
     form = await editPage(page)
-    await expect(categorySelect(form)).toContainText('Regalos')
-    await form.getByLabel('¿Qué fue?').filter({ visible: true }).fill('Walmart regalo')
+    await expect(shownCategory(form)).toContainText('Regalos')
+    await form.getByLabel('Título').filter({ visible: true }).fill('Walmart regalo')
     await save(form)
     await tab(page, 'Estadísticas').click()
     await expect(row(page, 'Por categoría', 'Regalos')).toContainText('₡1 000')
@@ -84,7 +84,7 @@ test.describe('con un grupo de dos', () => {
     await tab(page, 'Gastos').click()
     await page.getByText('Walmart regalo', { exact: true }).click()
     form = await editPage(page)
-    await pickCategory(page, form, '(automática)')
+    await pickCategory(form, '(automática)')
     await save(form)
     await tab(page, 'Estadísticas').click()
     await expect(row(page, 'Por categoría', 'Supermercado')).toContainText('₡11 000')
@@ -98,8 +98,8 @@ test.describe('con un grupo de dos', () => {
 
     await addExpense(page, { title: 'Supermercado', amount: '8.000' })
     await tap(page, 'Agregar gasto')
-    await field(page, '¿Qué fue?').fill('Farmacia')
-    await field(page, '¿Cuánto?').fill('5.000')
+    await field(page, 'Título').fill('Farmacia')
+    await field(page, 'Monto').fill('5.000')
     await field(page, 'Fecha').fill(iso(before))
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
     await expect(page.getByText('Farmacia', { exact: true })).toBeVisible()
@@ -129,8 +129,8 @@ test.describe('con un grupo de dos', () => {
     const monthsAgo = (n: number) => new Date(now.getFullYear(), now.getMonth() - n, 15)
     const addDated = async (title: string, d: Date) => {
       await tap(page, 'Agregar gasto')
-      await field(page, '¿Qué fue?').fill(title)
-      await field(page, '¿Cuánto?').fill('2.000')
+      await field(page, 'Título').fill(title)
+      await field(page, 'Monto').fill('2.000')
       await field(page, 'Fecha').fill(iso(d))
       await page.getByRole('button', { name: 'Guardar gasto' }).click()
       await expect(page.getByText(title, { exact: true })).toBeVisible()
@@ -158,8 +158,8 @@ test.describe('con un grupo de dos', () => {
     const tomorrow = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
 
     await tap(page, 'Agregar gasto')
-    await field(page, '¿Qué fue?').fill('Mañana')
-    await field(page, '¿Cuánto?').fill('1.000')
+    await field(page, 'Título').fill('Mañana')
+    await field(page, 'Monto').fill('1.000')
     await expect(field(page, 'Fecha')).toHaveAttribute('max', iso(now))
     await field(page, 'Fecha').fill(tomorrow)
     await page.getByRole('button', { name: 'Guardar gasto' }).click()

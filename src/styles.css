@@ -438,3 +438,203 @@ ion-content::part(scroll) {
   flex-wrap: wrap;
   margin: 0 8px;
 }
+
+/* ---------- Formulario de gasto: campos tipo píldora ---------- */
+
+.expense-form {
+  padding: 0 16px;
+}
+.expense-form .actions {
+  margin: 1.8rem 0 0;
+}
+.expense-form .form-error,
+.expense-form .footnote {
+  margin-left: 4px;
+  margin-right: 4px;
+}
+.expense-form .conversion .footnote {
+  margin-left: 4px;
+}
+.expense-form .conversion-actions {
+  margin: 0 -10px;
+}
+.expense-form .conversion ion-list {
+  margin: 10px 0 0;
+}
+
+/* Etiqueta sobre cada campo ("Título", "Monto"…). */
+.field-label,
+.split-header h2 {
+  margin: 1.4rem 4px 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #000;
+}
+.split-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.split-header h2 {
+  margin: 0;
+}
+
+.field-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.field-row.two {
+  align-items: flex-end;
+}
+.field-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.pill {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 54px;
+  border-radius: 27px;
+  background: #fff;
+  border: 2px solid transparent;
+  color: #000;
+  font: inherit;
+}
+.pill:focus-within,
+.pill-input:focus {
+  border-color: var(--ion-color-primary);
+  outline: none;
+}
+.pill.invalid {
+  border-color: var(--ion-color-danger);
+}
+.pill-input {
+  padding: 0 18px;
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pill-input::placeholder {
+  color: #a1a1a6;
+}
+.pill-input.amount {
+  font-size: 1.4rem !important;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pill-input.date {
+  min-width: 9.5rem;
+  text-align: center;
+}
+.pill-input.date::-webkit-date-and-time-value {
+  text-align: center;
+}
+
+/* Combo: texto + ⌃⌄, con el <select> real transparente encima. */
+.pill-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 0 18px;
+}
+.pill-select select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 18px; /* sin zoom en iOS */
+  cursor: pointer;
+}
+.pill-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pill-chevron {
+  flex: none;
+  font-size: 1.1rem;
+  color: var(--gray);
+}
+.currency-pill {
+  flex: none;
+  padding-left: 16px;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.category-pill {
+  flex: none;
+  width: 72px;
+  justify-content: center;
+  padding: 0 8px 0 12px;
+  font-size: 1.4rem;
+}
+.pill-select.plain {
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  color: var(--gray);
+}
+
+/* Entre quiénes se divide: una tarjeta con una fila por persona. */
+.split-list {
+  margin-top: 0.5rem;
+  border-radius: 20px;
+  background: #fff;
+  overflow: hidden;
+}
+.split-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 4px 16px;
+}
+.split-row + .split-row {
+  border-top: 1px solid #e5e5ea;
+}
+.split-row .parts-buttons {
+  align-items: center;
+}
+.split-row .parts-buttons ion-button {
+  width: 40px;
+  height: 40px !important;
+  min-height: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  font-size: 1.2rem;
+}
+.split-row ion-checkbox {
+  flex: 1;
+  min-width: 0;
+}
+.split-row .share-detail {
+  display: block;
+  color: var(--gray);
+}
+.split-row.off .share-name {
+  color: var(--gray);
+}
+.split-amount {
+  font-weight: 600;
+}
+.split-row.off .split-amount {
+  color: var(--gray);
+  font-weight: 400;
+}
+
+.primary-big {
+  --box-shadow: none;
+  min-height: 56px !important;
+  font-size: 1.1rem !important;
+  font-weight: 600;
+}
