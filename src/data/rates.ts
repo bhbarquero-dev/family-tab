@@ -74,14 +74,19 @@ function remembered(): Rates | null {
   }
 }
 
+/** Una consulta a Firestore que no puede dejar esperando al formulario (conexión lenta). */
+function withTimeout<T>(p: Promise<T>, ms = 4000): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error('timeout')), ms))])
+}
+
 async function readShared(date: string): Promise<Rates | null> {
   const ref = doc(db, 'rates', date)
   try {
-    return fromDoc(date, (await getDocFromServer(ref)).data())
+    return fromDoc(date, (await withTimeout(getDocFromServer(ref))).data())
   } catch {
     // Sin conexión: lo que haya en la copia local de Firestore.
     try {
-      return fromDoc(date, (await getDoc(ref)).data())
+      return fromDoc(date, (await withTimeout(getDoc(ref), 1000)).data())
     } catch {
       return null
     }
@@ -100,19 +105,25 @@ async function load(): Promise<Rates | null> {
   // Si la API ya publicó otro día (o aún no el de hoy), puede que ese ya esté guardado.
   const existing = rates.date === today ? null : await readShared(rates.date)
   if (existing) return existing
+  const create = setDoc(doc(db, 'rates', rates.date), {
+    usdSell: rates.usdSell,
+    usdBuy: rates.usdBuy,
+    eurCrc: rates.eurCrc,
+    eurUsd: rates.eurUsd,
+    source,
+    createdBy: auth.currentUser?.uid ?? '',
+    createdAt: serverTimestamp(),
+  })
   try {
-    await setDoc(doc(db, 'rates', rates.date), {
-      usdSell: rates.usdSell,
-      usdBuy: rates.usdBuy,
-      eurCrc: rates.eurCrc,
-      eurUsd: rates.eurUsd,
-      source,
-      createdBy: auth.currentUser?.uid ?? '',
-      createdAt: serverTimestamp(),
-    })
+    await withTimeout(create)
     return rates
-  } catch {
+  } catch (err) {
     // Otro teléfono lo guardó primero (las reglas no dejan cambiarlo): se usa ese.
+    // Si el servidor tarda en confirmar, se usa lo que trajo la API (queda guardándose).
+    if (err instanceof Error && err.message === 'timeout') {
+      create.catch(() => {})
+      return rates
+    }
     return (await readShared(rates.date)) ?? rates
   }
 }

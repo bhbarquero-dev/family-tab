@@ -166,7 +166,8 @@ test.describe('con un grupo de dos', () => {
       .locator('ion-segment-button', { hasText: 'Colones' })
       .click()
     await expect(page.getByText(/Hay 1 gasto o pago en otra moneda/)).toBeVisible()
-    await expect(page.getByText(/\$1 = ₡450/)).toBeVisible()
+    // El tipo de cambio se busca al abrir Ajustes (Firestore + API): puede tardar unos segundos.
+    await expect(page.getByText(/\$1 = ₡450/)).toBeVisible({ timeout: 15_000 })
     await page.getByRole('button', { name: 'Usar colones' }).click()
     await expect(page.getByText('No se puede cambiar porque el grupo ya tiene gastos.', { exact: false })).toBeVisible()
 
