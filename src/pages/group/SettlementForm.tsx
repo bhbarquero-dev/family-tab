@@ -1,13 +1,12 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { IonButton, IonInput, IonItem, IonList } from '@ionic/react'
-import { AmountField } from '../../components/AmountField'
+import { IonButton } from '@ionic/react'
+import { PillSelect } from '../../components/formFields'
 import { useConversion } from '../../components/useConversion'
-import { CurrencySegmented, PersonList } from '../../components/pickers'
 import { FormError, NotFound } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
 import { dateError, dateFromInput, dateToInput, saveSettlement, setDeleted, todayInput } from '../../data/mutations'
-import { CURRENCIES, amountToInput, isCurrency, parseAmount, type Currency } from '../../lib/money'
+import { CURRENCIES, CURRENCY_INFO, amountToInput, isCurrency, parseAmount, type Currency } from '../../lib/money'
 import { useGoBack } from '../../nav/useGoBack'
 import { useVisitKey } from '../../nav/useVisitKey'
 import { GroupScreen, useGroupData } from './groupData'
@@ -51,6 +50,7 @@ function SettlementFormBody() {
   )
   const [date, setDate] = useState(() => dateToInput(existing?.date ?? new Date()))
   const [error, setError] = useState<string | null>(null)
+  const ids = useId()
   const amount = parseAmount(amountText, currency)
   const conv = useConversion({ groupCurrency: group.currency, currency, amount, existing })
 
@@ -80,61 +80,87 @@ function SettlementFormBody() {
     goBack(back)
   }
 
+  const currencyOptions = CURRENCIES.map((c) => ({ value: c, label: `${CURRENCY_INFO[c].symbol} ${CURRENCY_INFO[c].name}` }))
+  const personOption = (p: { id: string; name: string }) => ({ value: p.id, label: p.id === me ? `${p.name} (tú)` : p.name })
+  const shown = (id: string) => {
+    const p = members.find((m) => m.id === id)
+    return p ? personOption(p).label : '—'
+  }
+  const { decimals } = CURRENCY_INFO[currency]
+
   return (
-    <>
-      <form onSubmit={submit} noValidate>
-        <h2 className="section-title">¿Quién pagó?</h2>
-        <PersonList
-          label="Quién pagó"
-          people={members}
-          value={from}
-          onChange={(id) => {
-            setFrom(id)
-            if (id === to) setTo(members.find((m) => m.id !== id)?.id ?? '')
-          }}
-        />
-
-        <h2 className="section-title">¿A quién?</h2>
-        <PersonList label="A quién" people={members.filter((m) => m.id !== from)} value={to} onChange={setTo} />
-
-        <h2 className="section-title">Moneda</h2>
-        <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
-
-        <h2 className="section-title">Detalle</h2>
-        <IonList inset>
-          <IonItem>
-            <AmountField
-              value={amountText}
-              currency={currency}
-              onChange={setAmountText}
-              info={suggested ? 'Este es el monto pendiente. Puedes cambiarlo si fue un pago parcial.' : undefined}
-            />
-          </IonItem>
-          <IonItem>
-            <IonInput
-              label="Fecha"
-              labelPlacement="stacked"
-              type="date"
-              max={todayInput()}
-              value={date}
-              onIonInput={(e) => setDate(String(e.detail.value ?? ''))}
-            />
-          </IonItem>
-        </IonList>
-        {conv.field}
-
-        {error && <FormError>{error}</FormError>}
-        <div className="actions">
-          <IonButton type="submit" expand="block" shape="round">
-            {existing ? 'Guardar cambios' : 'Guardar pago'}
-          </IonButton>
-          {existing && (
-            <IonButton expand="block" shape="round" fill="clear" color="danger" onClick={remove}>
-              Borrar pago
-            </IonButton>
-          )}
+    <form className="pill-form" onSubmit={submit} noValidate>
+      <div className="field-row two">
+        <div className="field-col grow">
+          <h2 className="field-label">Pagó</h2>
+          <PillSelect
+            label="Quién pagó"
+            value={from}
+            display={shown(from)}
+            options={members.map(personOption)}
+            onChange={(id) => {
+              setFrom(id)
+              if (id === to) setTo(members.find((m) => m.id !== id)?.id ?? '')
+            }}
+          />
         </div>
-      </form>
-    </>
+        <div className="field-col grow">
+          <h2 className="field-label">A quién</h2>
+          <PillSelect
+            label="A quién"
+            value={to}
+            display={shown(to)}
+            options={members.filter((m) => m.id !== from).map(personOption)}
+            onChange={setTo}
+          />
+        </div>
+      </div>
+
+      <h2 className="field-label" id={`${ids}-amount`}>Monto</h2>
+      <div className="field-row">
+        <PillSelect
+          className="currency-pill"
+          label="Moneda"
+          value={currency}
+          display={CURRENCY_INFO[currency].symbol}
+          options={currencyOptions}
+          onChange={setCurrency}
+        />
+        <input
+          className="pill pill-input grow amount"
+          aria-labelledby={`${ids}-amount`}
+          type="text"
+          inputMode={decimals ? 'decimal' : 'numeric'}
+          autoComplete="off"
+          placeholder={decimals ? '0,00' : '0'}
+          value={amountText}
+          onChange={(e) => setAmountText(e.target.value)}
+        />
+      </div>
+      {suggested && <p className="footnote">Este es el monto pendiente. Puedes cambiarlo si fue un pago parcial.</p>}
+      {conv.field}
+
+      <h2 className="field-label" id={`${ids}-date`}>Fecha</h2>
+      <input
+        className="pill pill-input date"
+        aria-labelledby={`${ids}-date`}
+        type="date"
+        max={todayInput()}
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+      />
+
+      {error && <FormError>{error}</FormError>}
+      <div className="actions">
+        <IonButton type="submit" expand="block" shape="round" className="primary-big">
+          {existing ? 'Guardar cambios' : 'Guardar pago'}
+        </IonButton>
+        {existing && (
+          <IonButton expand="block" shape="round" fill="clear" color="danger" onClick={remove}>
+            Borrar pago
+          </IonButton>
+        )}
+      </div>
+    </form>
   )
 }

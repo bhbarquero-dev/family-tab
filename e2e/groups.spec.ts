@@ -36,7 +36,7 @@ test('flujo completo entre dos personas: gasto, deuda y pago', async ({ browser,
   await expect(luis.getByText('Le debes ₡6 000 a ana')).toBeVisible()
 
   await tap(luis, 'Marcar como pagado')
-  await expect(field(luis, '¿Cuánto?')).toHaveValue('6000')
+  await expect(field(luis, 'Monto')).toHaveValue('6000')
   await luis.getByRole('button', { name: 'Guardar pago' }).click()
   await expect(luis.getByText('Todo está saldado.')).toBeVisible()
 

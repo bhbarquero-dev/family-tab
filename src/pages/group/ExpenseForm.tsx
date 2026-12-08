@@ -115,7 +115,7 @@ function ExpenseFormBody({ back }: { back: string }) {
   }
 
   return (
-    <form className="expense-form" onSubmit={submit} noValidate>
+    <form className="pill-form" onSubmit={submit} noValidate>
       <h2 className="field-label" id={`${ids}-title`}>Título</h2>
       <div className="field-row">
         <input

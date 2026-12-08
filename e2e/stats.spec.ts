@@ -178,7 +178,7 @@ test.describe('con un grupo de dos', () => {
     await tap(page, 'Registrar otro pago')
     await expect(page.getByRole('heading', { name: /pago/i })).toBeVisible()
     await expectNoInvisiblePages(page)
-    await field(page, '¿Cuánto?').fill('500')
+    await field(page, 'Monto').fill('500')
     await expect(field(page, 'Fecha')).toHaveAttribute('max', iso(now))
     await field(page, 'Fecha').fill(tomorrow)
     await page.getByRole('button', { name: 'Guardar pago' }).filter({ visible: true }).click()
