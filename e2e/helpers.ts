@@ -1,4 +1,5 @@
 import { expect, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { mockRates } from './fixtures'
 
 /** Toca un enlace o botón por su texto (en iOS los enlaces con forma de botón se anuncian como botón). */
 export const tap = (page: Page, name: string | RegExp) =>
@@ -24,6 +25,7 @@ export async function signIn(page: Page, email: string) {
 /** Abre otra "persona" en su propio navegador, con la sesión iniciada. */
 export async function personPage(browser: Browser, options: BrowserContextOptions, email: string) {
   const context = await browser.newContext(options)
+  await mockRates(context)
   const page = await context.newPage()
   await signIn(page, email)
   await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()

@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { type Locator, type Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { USERS, allow, resetEmulators } from './emulator'
 import { addExpense, createGroup, expectNoInvisiblePages, field, personPage, signIn, tab, tap } from './helpers'
 

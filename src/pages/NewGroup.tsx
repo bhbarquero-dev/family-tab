@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { IonButton, IonCheckbox, IonInput, IonItem, IonList, useIonRouter } from '@ionic/react'
 import { useAuth } from '../auth/context'
 import { Screen } from '../components/Screen'
+import { CurrencySegmented } from '../components/pickers'
 import { FormError } from '../components/States'
 import { useUsers } from '../data/hooks'
 import { createGroup } from '../data/mutations'
+import { CURRENCIES, type Currency } from '../lib/money'
 
 export function NewGroup() {
   const { state } = useAuth()
@@ -12,6 +14,7 @@ export function NewGroup() {
   const users = useUsers()
   const router = useIonRouter()
   const [name, setName] = useState('')
+  const [currency, setCurrency] = useState<Currency>('CRC')
   const [picked, setPicked] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,7 +36,7 @@ export function NewGroup() {
     e.preventDefault()
     if (!ready) return
     if (!name.trim()) return setError('Escribe un nombre para el grupo.')
-    const gid = createGroup(name, selected)
+    const gid = createGroup(name, selected, currency)
     router.push(`/g/${gid}/gastos`, 'root', 'replace')
   }
 
@@ -53,6 +56,13 @@ export function NewGroup() {
             />
           </IonItem>
         </IonList>
+
+        <h2 className="section-title">Moneda del grupo</h2>
+        <CurrencySegmented label="Moneda" options={CURRENCIES} value={currency} onChange={setCurrency} />
+        <p className="footnote">
+          Saldos y estadísticas se ven en esta moneda. Los gastos en otra moneda se convierten con el tipo de cambio del
+          BCCR. No se puede cambiar después de anotar gastos.
+        </p>
 
         <h2 className="section-title">¿Quiénes participan?</h2>
         {!ready ? (

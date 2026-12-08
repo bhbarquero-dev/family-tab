@@ -40,13 +40,41 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- Tipo de cambio del día ----------
+    // El primero que lo necesita en el día lo trae de la API (BCCR vía Hacienda) y lo guarda;
+    // los demás lo leen de aquí. Solo se crea, nunca se cambia. Los rangos evitan valores
+    // absurdos, pero no pueden comprobar que el número venga de verdad del BCCR.
+    match /rates/{date} {
+      function between(v, min, max) {
+        return v is number && v >= min && v <= max;
+      }
+      function validRates(d) {
+        return d.keys().hasOnly(['usdSell', 'usdBuy', 'eurCrc', 'eurUsd', 'source', 'createdBy', 'createdAt'])
+          && d.keys().hasAll(['usdSell', 'usdBuy', 'eurCrc', 'eurUsd', 'source', 'createdBy', 'createdAt'])
+          && between(d.usdSell, 300, 1000)
+          && between(d.usdBuy, 300, 1000)
+          && between(d.eurCrc, 300, 1200)
+          && between(d.eurUsd, 0.5, 2)
+          && d.source in ['hacienda', 'frankfurter']
+          && d.createdBy == request.auth.uid
+          && d.createdAt == request.time;
+      }
+      allow read: if isAllowed();
+      allow create: if isAllowed()
+        && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && validRates(request.resource.data);
+      allow update, delete: if false;
+    }
+
     // ---------- Grupos ----------
     match /groups/{gid} {
       function validGroup(d) {
         // "currencies" solo existe en grupos viejos (antes se elegían monedas por grupo).
-        return d.keys().hasOnly(['name', 'currencies', 'memberIds', 'createdBy', 'createdAt'])
+        // "currency" es la moneda del grupo; los grupos viejos no la tienen hasta que alguien la elige.
+        return d.keys().hasOnly(['name', 'currencies', 'currency', 'memberIds', 'createdBy', 'createdAt'])
           && d.keys().hasAll(['name', 'memberIds', 'createdBy', 'createdAt'])
           && str(d.name, 1, 60)
+          && (!('currency' in d) || d.currency in ['CRC', 'USD', 'EUR'])
           && (!('currencies' in d) || (d.currencies is list && d.currencies.hasOnly(['CRC', 'USD', 'EUR'])))
           && d.memberIds is list && d.memberIds.size() >= 1 && d.memberIds.size() <= 20;
       }
@@ -77,6 +105,28 @@ service cloud.firestore {
       function validAmount(a) {
         return a is int && a > 0 && a <= 1000000000000;
       }
+      function decimals(c) {
+        return c == 'CRC' ? 0 : 2;
+      }
+      // Conversión a la moneda del grupo (src/lib/fx.ts). Se mira el grupo como queda
+      // DESPUÉS de la escritura: al elegir la moneda de un grupo viejo, el grupo y sus
+      // gastos convertidos se guardan en el mismo lote.
+      //   - En la moneda del grupo: sin campos de conversión.
+      //   - En otra moneda: rate y groupAmount obligatorios, y groupAmount ≈ amount × rate.
+      function validConversion(d) {
+        let g = getAfter(/databases/$(database)/documents/groups/$(gid)).data;
+        let hasRate = 'rate' in d;
+        return (hasRate
+                ? (d.rate is number && d.rate > 0 && d.rate < 1000000
+                   && validAmount(d.groupAmount)
+                   && d.rateSource in ['bccr', 'manual']
+                   && d.rateDate is string && d.rateDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+                : !('groupAmount' in d) && !('rateSource' in d) && !('rateDate' in d))
+          && (!('currency' in g)
+              || (d.currency == g.currency
+                  ? !hasRate
+                  : hasRate && math.abs(d.groupAmount - d.amount * d.rate * math.pow(10, decimals(g.currency) - decimals(d.currency))) <= 1));
+      }
       // Campos comunes de gastos y pagos.
       function validAudit(d) {
         return d.updatedBy == request.auth.uid
@@ -93,6 +143,7 @@ service cloud.firestore {
         function validExpense(d) {
           let g = group();
           return d.keys().hasOnly(['title', 'amount', 'currency', 'paidBy', 'shares', 'date', 'category',
+                                   'rate', 'groupAmount', 'rateSource', 'rateDate',
                                    'createdBy', 'updatedBy', 'updatedAt', 'deletedAt'])
             && d.keys().hasAll(['title', 'amount', 'currency', 'paidBy', 'shares', 'date',
                                 'createdBy', 'updatedBy', 'updatedAt'])
@@ -105,6 +156,7 @@ service cloud.firestore {
             && d.paidBy in g.memberIds
             && d.shares is map && d.shares.size() >= 1
             && d.shares.keys().hasOnly(g.memberIds)
+            && validConversion(d)
             && validAudit(d);
         }
         allow read: if isMember();
@@ -117,6 +169,7 @@ service cloud.firestore {
         function validSettlement(d) {
           let g = group();
           return d.keys().hasOnly(['from', 'to', 'amount', 'currency', 'date',
+                                   'rate', 'groupAmount', 'rateSource', 'rateDate',
                                    'createdBy', 'updatedBy', 'updatedAt', 'deletedAt'])
             && d.keys().hasAll(['from', 'to', 'amount', 'currency', 'date',
                                 'createdBy', 'updatedBy', 'updatedAt'])
@@ -125,6 +178,7 @@ service cloud.firestore {
             && d.from != d.to
             && validAmount(d.amount)
             && d.currency in ['CRC', 'USD', 'EUR']
+            && validConversion(d)
             && validAudit(d);
         }
         allow read: if isMember();

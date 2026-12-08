@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { IonButton, IonInput, IonItem, IonList, IonSelect, IonSelectOption } from '@ionic/react'
 import { AmountField } from '../../components/AmountField'
+import { useConversion } from '../../components/useConversion'
 import { CurrencySegmented, PersonList, ShareList } from '../../components/pickers'
 import { FormError, NotFound } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
@@ -44,8 +45,8 @@ function ExpenseFormBody({ back }: { back: string }) {
   const existing = closing ?? found
 
   const [title, setTitle] = useState(existing?.title ?? '')
-  // Un gasto nuevo empieza en la moneda del último gasto del grupo (colones si no hay).
-  const [currency, setCurrency] = useState<Currency>(() => existing?.currency ?? lastUsedCurrency(expenses))
+  // Un gasto nuevo empieza en la moneda del grupo (en grupos viejos sin moneda, la del último gasto).
+  const [currency, setCurrency] = useState<Currency>(() => existing?.currency ?? group.currency ?? lastUsedCurrency(expenses))
   const [amountText, setAmountText] = useState(existing ? amountToInput(existing.amount, existing.currency) : '')
   const [paidBy, setPaidBy] = useState(existing?.paidBy ?? me)
   const [shares, setShares] = useState<Shares>(
@@ -56,10 +57,11 @@ function ExpenseFormBody({ back }: { back: string }) {
   const [category, setCategory] = useState<CategoryId | null>(existing?.category ?? null)
   const guessed = categoryInfo(guessCategory(title))
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const amount = parseAmount(amountText, currency)
+  const conv = useConversion({ groupCurrency: group.currency, currency, amount, existing })
 
   if (eid && !existing) return <NotFound what="Este gasto ya no existe." />
 
-  const amount = parseAmount(amountText, currency)
   // Si un gasto viejo incluye a alguien que ya salió del grupo, se muestra igual.
   const extraIds = [...Object.keys(shares), paidBy].filter((id) => !group.memberIds.includes(id))
   const people = [...members, ...Array.from(new Set(extraIds)).map((id) => ({ id, name: name(id) }))]
@@ -72,11 +74,12 @@ function ExpenseFormBody({ back }: { back: string }) {
       errs.amount =
         currency === 'CRC' ? 'Escribe un monto válido, sin decimales. Ejemplo: 12500' : 'Escribe un monto válido. Ejemplo: 25,50'
     if (Object.keys(shares).length === 0) errs.shares = 'Marca al menos a una persona.'
+    if (conv.rateError) errs.rate = conv.rateError
     setErrors(errs)
     if (Object.keys(errs).length) return
     saveExpense(
       group.id,
-      { title, amount: amount!, currency, paidBy, shares, date: dateFromInput(date), category },
+      { title, amount: amount!, currency, conversion: conv.conversion, paidBy, shares, date: dateFromInput(date), category },
       existing?.id,
     )
     if (existing) setClosing(existing)
@@ -142,6 +145,8 @@ function ExpenseFormBody({ back }: { back: string }) {
             </IonSelect>
           </IonItem>
         </IonList>
+        {conv.field}
+        {errors.rate && <FormError>{errors.rate}</FormError>}
 
         <h2 className="section-title">¿Quién pagó?</h2>
         <PersonList label="Quién pagó" people={people} value={paidBy} onChange={setPaidBy} />

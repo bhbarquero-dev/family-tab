@@ -14,11 +14,14 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/app'
 import type { CategoryId } from '../lib/categories'
 import type { Shares } from '../lib/debts'
+import { convertAmount, rateBetween, type AppliedRate, type Rates } from '../lib/fx'
 import type { Currency } from '../lib/money'
+import type { Entry } from './types'
 
 let onError: (message: string) => void = (m) => console.error(m)
 export function setSaveErrorHandler(fn: (message: string) => void) {
@@ -58,12 +61,13 @@ export function updateMyName(name: string) {
 
 // ---------- Grupos ----------
 
-export function createGroup(name: string, memberIds: string[]): string {
+export function createGroup(name: string, memberIds: string[], currency: Currency): string {
   const uid = me()
   const ref = doc(collection(db, 'groups'))
   save(
     setDoc(ref, {
       name: name.trim(),
+      currency,
       memberIds: Array.from(new Set([uid, ...memberIds])),
       createdBy: uid,
       createdAt: serverTimestamp(),
@@ -85,16 +89,54 @@ export function leaveGroup(gid: string, memberIds: string[]) {
   save(updateDoc(doc(db, 'groups', gid), { memberIds: memberIds.filter((m) => m !== uid) }))
 }
 
+/**
+ * Elige la moneda de un grupo. Los gastos y pagos en otras monedas se convierten
+ * todos con el mismo tipo de cambio (el de hoy): así lo que ya estaba saldado en
+ * dólares sigue saldado en colones. La moneda del grupo se escribe al final, en el
+ * último lote: si algo se corta a medias, el grupo sigue sin moneda y se puede repetir.
+ */
+export async function setGroupCurrency(gid: string, currency: Currency, entries: Entry[], rates: Rates | null) {
+  const uid = me()
+  const foreign = entries.filter((e) => e.currency !== currency)
+  if (foreign.length && !rates) throw new Error('Sin tipo de cambio')
+  const writes = foreign.map((e) => {
+    const rate = rateBetween(rates!, e.currency, currency)
+    return {
+      ref: doc(db, 'groups', gid, e.kind === 'expense' ? 'expenses' : 'settlements', e.id),
+      data: {
+        rate,
+        groupAmount: convertAmount(e.amount, e.currency, currency, rate),
+        rateSource: 'bccr',
+        rateDate: rates!.date,
+        updatedBy: uid,
+        updatedAt: serverTimestamp(),
+      },
+    }
+  })
+  const LOT = 400 // máximo de Firestore: 500 escrituras por lote
+  for (let i = 0; i === 0 || i < writes.length; i += LOT) {
+    const batch = writeBatch(db)
+    const lot = writes.slice(i, i + LOT)
+    for (const w of lot) batch.update(w.ref, w.data)
+    if (i + LOT >= writes.length) batch.update(doc(db, 'groups', gid), { currency })
+    await batch.commit()
+  }
+}
+
 export function deleteGroup(gid: string) {
   save(deleteDoc(doc(db, 'groups', gid)))
 }
 
 // ---------- Gastos y pagos ----------
 
+/** Conversión a la moneda del grupo; null si el gasto ya está en esa moneda. */
+export type ConversionInput = (AppliedRate & { groupAmount: number }) | null
+
 export type ExpenseInput = {
   title: string
   amount: number
   currency: Currency
+  conversion: ConversionInput
   paidBy: string
   shares: Shares
   date: Timestamp
@@ -102,7 +144,21 @@ export type ExpenseInput = {
   category: CategoryId | null
 }
 
-export type SettlementInput = { from: string; to: string; amount: number; currency: Currency; date: Timestamp }
+export type SettlementInput = {
+  from: string
+  to: string
+  amount: number
+  currency: Currency
+  conversion: ConversionInput
+  date: Timestamp
+}
+
+/** Campos de conversión: se agregan, o se quitan si el gasto quedó en la moneda del grupo. */
+function conversionFields(c: ConversionInput, isNew: boolean) {
+  if (c) return { rate: c.rate, groupAmount: c.groupAmount, rateSource: c.source, rateDate: c.date }
+  if (isNew) return {}
+  return { rate: deleteField(), groupAmount: deleteField(), rateSource: deleteField(), rateDate: deleteField() }
+}
 
 function stamp(isNew: boolean) {
   const uid = me()
@@ -114,9 +170,9 @@ function stamp(isNew: boolean) {
  * categoría automática no lo llevan, así que al mejorar las palabras clave se
  * recategorizan solos (también los viejos).
  */
-export function saveExpense(gid: string, { category, ...input }: ExpenseInput, id?: string) {
+export function saveExpense(gid: string, { category, conversion, ...input }: ExpenseInput, id?: string) {
   const col = collection(db, 'groups', gid, 'expenses')
-  const data = { ...input, title: input.title.trim() }
+  const data = { ...input, title: input.title.trim(), ...conversionFields(conversion, !id) }
   if (id) {
     save(updateDoc(doc(col, id), { ...data, category: category ?? deleteField(), ...stamp(false) }))
   } else {
@@ -124,10 +180,11 @@ export function saveExpense(gid: string, { category, ...input }: ExpenseInput, i
   }
 }
 
-export function saveSettlement(gid: string, input: SettlementInput, id?: string) {
+export function saveSettlement(gid: string, { conversion, ...input }: SettlementInput, id?: string) {
   const col = collection(db, 'groups', gid, 'settlements')
-  if (id) save(updateDoc(doc(col, id), { ...input, ...stamp(false) }))
-  else save(setDoc(doc(col), { ...input, ...stamp(true) }))
+  const data = { ...input, ...conversionFields(conversion, !id) }
+  if (id) save(updateDoc(doc(col, id), { ...data, ...stamp(false) }))
+  else save(setDoc(doc(col), { ...data, ...stamp(true) }))
 }
 
 /** Borrado lógico (se puede deshacer). */

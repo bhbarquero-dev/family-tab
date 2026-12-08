@@ -1,10 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { IonButton, IonInput, IonItem, IonLabel, IonList, IonNote, useIonAlert, useIonRouter } from '@ionic/react'
+import { CurrencySegmented } from '../../components/pickers'
 import { FormError } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
-import { addMember, deleteGroup, leaveGroup, renameGroup } from '../../data/mutations'
+import { addMember, deleteGroup, leaveGroup, renameGroup, setGroupCurrency } from '../../data/mutations'
 import { useUsers } from '../../data/hooks'
+import { useRates } from '../../data/rates'
+import type { Entry } from '../../data/types'
+import { formatRate, mostUsedCurrency, rateBetween } from '../../lib/fx'
+import { CURRENCIES, CURRENCY_INFO, type Currency } from '../../lib/money'
 import { isSettledUp } from '../../lib/debts'
 import { useVisitKey } from '../../nav/useVisitKey'
 import { GroupScreen, useGroupData } from './groupData'
@@ -25,6 +30,105 @@ export function GroupSettings({ tab }: { tab: Tab }) {
     <GroupScreen title="Ajustes del grupo" back={{ to: `/g/${gid}/${tab}`, label: 'Volver' }}>
       <GroupSettingsBody key={visit} />
     </GroupScreen>
+  )
+}
+
+/**
+ * Moneda del grupo. Se elige al crearlo; se puede cambiar solo mientras no tenga gastos.
+ * En un grupo viejo (sin moneda), elegirla convierte lo anotado en otras monedas con el
+ * tipo de cambio de hoy, igual para todo.
+ */
+function CurrencySection() {
+  const { group, expenses, settlements } = useGroupData()
+  const all: Entry[] = [...expenses, ...settlements]
+  const legacy = !group.currency
+  const [picked, setPicked] = useState<Currency>(() => group.currency ?? mostUsedCurrency(all))
+  const foreign = legacy ? all.filter((e) => e.currency !== picked) : []
+  const rates = useRates(foreign.length > 0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!legacy && all.length > 0) {
+    const c = CURRENCY_INFO[group.currency!]
+    return (
+      <>
+        <h2 className="section-title">Moneda del grupo</h2>
+        <IonList inset>
+          <IonItem>
+            <IonLabel>{`${c.symbol} ${c.name}`}</IonLabel>
+          </IonItem>
+        </IonList>
+        <p className="footnote">
+          Los gastos en otra moneda se convierten a esta. No se puede cambiar porque el grupo ya tiene gastos.
+        </p>
+      </>
+    )
+  }
+
+  const foreignLive = foreign.filter((e) => !e.deletedAt).length
+  const usedCurrencies = CURRENCIES.filter((c) => c !== picked && foreign.some((e) => e.currency === c))
+  const ratesReady = rates.status === 'ready' && rates.rates
+  const needRates = foreign.length > 0
+
+  async function apply() {
+    setError(null)
+    if (!navigator.onLine) return setError('Se necesita conexión para elegir la moneda.')
+    if (needRates && !ratesReady) return setError('No se pudo traer el tipo de cambio. Revisa la conexión e inténtalo de nuevo.')
+    setBusy(true)
+    try {
+      await setGroupCurrency(group.id, picked, all, ratesReady ? rates.rates : null)
+    } catch (err) {
+      console.error(err)
+      setError('No se pudo cambiar la moneda. Revisa la conexión e inténtalo de nuevo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!legacy) {
+    // Grupo nuevo sin gastos: se cambia al tocar.
+    return (
+      <>
+        <h2 className="section-title">Moneda del grupo</h2>
+        <CurrencySegmented
+          label="Moneda del grupo"
+          options={CURRENCIES}
+          value={group.currency!}
+          onChange={(c) => void setGroupCurrency(group.id, c, [], null).catch(() => setError('No se pudo cambiar la moneda.'))}
+        />
+        <p className="footnote">Se puede cambiar mientras el grupo no tenga gastos.</p>
+        {error && <FormError>{error}</FormError>}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <h2 className="section-title">Moneda del grupo</h2>
+      <CurrencySegmented label="Moneda del grupo" options={CURRENCIES} value={picked} onChange={setPicked} />
+      <p className="footnote">
+        {foreignLive === 0
+          ? 'Saldos y estadísticas se verán en esta moneda.'
+          : `Hay ${foreignLive} ${foreignLive === 1 ? 'gasto o pago' : 'gastos o pagos'} en otra moneda. Se convierten todos con el tipo de cambio del BCCR de hoy${
+              ratesReady
+                ? ` (${usedCurrencies
+                    .map((c) => {
+                      const r = rateBetween(rates.rates!, c, picked)
+                      const strong = r >= 1 ? c : picked
+                      const weak = r >= 1 ? picked : c
+                      return `${CURRENCY_INFO[strong].symbol}1 = ${CURRENCY_INFO[weak].symbol}${formatRate(r >= 1 ? r : 1 / r)}`
+                    })
+                    .join(', ')})`
+                : ''
+            }. Después no se puede cambiar.`}
+      </p>
+      {error && <FormError>{error}</FormError>}
+      <div className="actions">
+        <IonButton expand="block" shape="round" onClick={apply} disabled={busy || (needRates && rates.status === 'loading')}>
+          {busy ? 'Convirtiendo…' : `Usar ${CURRENCY_INFO[picked].name.toLowerCase()}`}
+        </IonButton>
+      </div>
+    </>
   )
 }
 
@@ -105,6 +209,8 @@ function GroupSettingsBody() {
         ))}
       </IonList>
       <p className="footnote">Solo aparecen quienes ya entraron a la app al menos una vez.</p>
+
+      <CurrencySection />
 
       <form onSubmit={saveSettings}>
         <h2 className="section-title">Nombre</h2>

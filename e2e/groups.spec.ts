@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
-import { USERS, allow, resetEmulators } from './emulator'
+import { type Page } from '@playwright/test'
+import { expect, mockRates, test, todayCR } from './fixtures'
+import { USERS, allow, getDocument, removeField, resetEmulators } from './emulator'
 import { addExpense, alertButton, countAnimations, expectNoInvisiblePages, createGroup, currencyTab, field, fillExpense, personPage, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
@@ -71,36 +72,109 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByText('luis te debe ₡3 000')).toBeVisible()
   })
 
-  test('cada moneda lleva sus propios saldos', async ({ page }) => {
+  test('un gasto en otra moneda se convierte a la moneda del grupo', async ({ page }) => {
     const pressed = (name: string) =>
       expect(currencyTab(page, name)).toHaveAttribute('aria-selected', 'true')
 
-    // El primer gasto del grupo empieza en colones; se pueden usar las 3 monedas.
+    // Todo gasto empieza en la moneda del grupo (colones), aunque el último fuera en otra.
     await tap(page, 'Agregar gasto')
     await pressed('Colones')
     await fillExpense(page, { title: 'Pan', amount: '2000' })
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
-    await addExpense(page, { title: 'Libro', amount: '10,50', currency: 'Dólares', paidBy: 'luis' })
 
-    // El siguiente gasto empieza en la moneda del último (dólares), con el formulario limpio.
     await tap(page, 'Agregar gasto')
-    await pressed('Dólares')
-    await expect(field(page, '¿Qué fue?')).toHaveValue('')
-    await fillExpense(page, { title: 'Museo', amount: '8', currency: 'Euros' })
+    await fillExpense(page, { title: 'Libro', amount: '10', currency: 'Dólares', paidBy: 'luis' })
+    // Tipo de cambio del BCCR de hoy (simulado: ₡450 por dólar).
+    await expect(page.getByText('$10,00 = ₡4 500').filter({ visible: true })).toBeVisible()
+    await expect(page.getByText(/Tipo de cambio 450 \(BCCR/).filter({ visible: true })).toBeVisible()
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
-    await expect(page.getByText('Museo', { exact: true })).toBeVisible()
+    await expect(page.getByText('Libro', { exact: true })).toBeVisible()
+    await expect(page.getByText('Pagado en $10,00')).toBeVisible()
+
+    await tap(page, 'Agregar gasto')
+    await pressed('Colones')
+    await expect(field(page, '¿Qué fue?')).toHaveValue('')
 
     // Encabezado del mes, con solo la primera letra en mayúscula ("Diciembre de 2026").
+    await tap(page, 'Volver')
     const raw = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' }).format(new Date())
     await expect(page.getByRole('heading', { name: raw[0].toUpperCase() + raw.slice(1), exact: true })).toBeVisible()
 
+    // Una sola moneda en los saldos: ana pagó ₡2 000 (luis le debe 1 000) y luis ₡4 500 (ana le debe 2 250).
     await tab(page, 'Saldos').click()
-    await expect(page.getByRole('heading', { name: '₡ Colones' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '$ Dólares' })).toHaveCount(0)
+    await expect(page.getByText('Le debes ₡1 250 a luis')).toBeVisible()
+
+    // El tipo de cambio del día quedó guardado para que todos usen el mismo.
+    expect(await getDocument(`rates/${todayCR()}`)).not.toBeNull()
+  })
+
+  test('el tipo de cambio se puede cambiar a mano y se mantiene al editar', async ({ page }) => {
+    await tap(page, 'Agregar gasto')
+    await fillExpense(page, { title: 'Museo', amount: '8', currency: 'Euros' })
+    await expect(page.getByText('€8,00 = ₡4 000').filter({ visible: true })).toBeVisible()
+    await tap(page, 'Cambiar tipo de cambio')
+    await field(page, 'Tipo de cambio (₡ por €1)').fill('600')
+    await expect(page.getByText('€8,00 = ₡4 800').filter({ visible: true })).toBeVisible()
+    await expect(page.getByText(/escrito a mano/).filter({ visible: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Guardar gasto' }).click()
+    await expect(page.getByText('₡4 800', { exact: true })).toBeVisible()
+
+    // Al editar el monto se usa el mismo tipo de cambio guardado.
+    await page.getByText('Museo', { exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await fillExpense(page, { amount: '10' })
+    await expect(page.getByText('€10,00 = ₡6 000').filter({ visible: true })).toBeVisible()
+    // "Usar el del BCCR" vuelve al del día.
+    await tap(page, 'Usar el del BCCR')
+    await expect(page.getByText('€10,00 = ₡5 000').filter({ visible: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Guardar cambios' }).click()
+    await expect(page.getByText('₡5 000', { exact: true })).toBeVisible()
+  })
+
+  test('sin tipo de cambio disponible, pide escribirlo', async ({ page, context }) => {
+    await context.unrouteAll()
+    await mockRates(context, false)
+    await tap(page, 'Agregar gasto')
+    await fillExpense(page, { title: 'Hotel', amount: '100', currency: 'Dólares' })
+    const rate = field(page, 'Tipo de cambio (₡ por $1)')
+    await expect(rate).toBeVisible()
+    await page.getByRole('button', { name: 'Guardar gasto' }).click()
+    await expect(page.getByText('Escribe el tipo de cambio.').filter({ visible: true })).toBeVisible()
+    await rate.fill('455,5')
+    await expect(page.getByText('$100,00 = ₡45 550').filter({ visible: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Guardar gasto' }).click()
+    await expect(page.getByText('₡45 550', { exact: true })).toBeVisible()
+  })
+
+  test('un grupo viejo con varias monedas elige su moneda y todo se convierte', async ({ page }) => {
+    // Grupo de antes: sin moneda, con gastos en colones y en dólares por separado.
+    const gid = page.url().split('/g/')[1].split('/')[0]
+    // Sin recargar: la pantalla se entera sola del cambio. (Tras recargar, el service worker
+    // controla la página y en WebKit las llamadas a la API ya no pasarían por la simulación.)
+    await removeField(`groups/${gid}`, 'currency')
+    await expect(page.getByText('Elige la moneda del grupo')).toBeVisible()
+    await addExpense(page, { title: 'Pan', amount: '2000' })
+    await addExpense(page, { title: 'Libro', amount: '10', currency: 'Dólares', paidBy: 'luis' })
+    await tab(page, 'Saldos').click()
     await expect(page.getByRole('heading', { name: '$ Dólares' })).toBeVisible()
-    await expect(page.getByText('luis te debe ₡1 000')).toBeVisible()
-    await expect(page.getByText('Le debes $5,25 a luis')).toBeVisible()
-    await expect(page.getByRole('heading', { name: '€ Euros' })).toBeVisible()
-    await expect(page.getByText('luis te debe €4,00')).toBeVisible()
+
+    await tap(page, 'Elegir moneda')
+    await expect(page.getByRole('heading', { name: 'Ajustes del grupo' })).toBeVisible()
+    await page
+      .getByRole('tablist', { name: 'Moneda del grupo', exact: true })
+      .filter({ visible: true })
+      .locator('ion-segment-button', { hasText: 'Colones' })
+      .click()
+    await expect(page.getByText(/Hay 1 gasto o pago en otra moneda/)).toBeVisible()
+    await expect(page.getByText(/\$1 = ₡450/)).toBeVisible()
+    await page.getByRole('button', { name: 'Usar colones' }).click()
+    await expect(page.getByText('No se puede cambiar porque el grupo ya tiene gastos.', { exact: false })).toBeVisible()
+
+    await tap(page, 'Volver')
+    await expect(page.getByText('Elige la moneda del grupo')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '$ Dólares' })).toHaveCount(0)
+    await expect(page.getByText('Le debes ₡1 250 a luis')).toBeVisible()
   })
 
   test('editar un gasto', async ({ page }) => {

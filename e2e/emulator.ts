@@ -57,3 +57,14 @@ export async function getDocument(path: string) {
   await ok(res)
   return (await res.json()) as { fields: Record<string, { stringValue?: string }> }
 }
+
+/** Quita un campo de un documento saltando las reglas (por ejemplo, para simular un grupo viejo). */
+export async function removeField(path: string, field: string) {
+  await ok(
+    await fetch(`${DOCS}/${path}?updateMask.fieldPaths=${encodeURIComponent(field)}`, {
+      method: 'PATCH',
+      headers: OWNER,
+      body: JSON.stringify({ fields: {} }),
+    }),
+  )
+}

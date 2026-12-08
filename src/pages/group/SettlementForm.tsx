@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { IonButton, IonInput, IonItem, IonList } from '@ionic/react'
 import { AmountField } from '../../components/AmountField'
+import { useConversion } from '../../components/useConversion'
 import { CurrencySegmented, PersonList } from '../../components/pickers'
 import { FormError, NotFound } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
@@ -36,7 +37,7 @@ function SettlementFormBody() {
 
   const qCurrency = params.get('currency')
   const initialCurrency: Currency =
-    existing?.currency ?? (isCurrency(qCurrency) ? qCurrency : 'CRC')
+    existing?.currency ?? (isCurrency(qCurrency) ? qCurrency : (group.currency ?? 'CRC'))
   const qAmount = Number(params.get('amount'))
   const [currency, setCurrency] = useState<Currency>(initialCurrency)
   const [from, setFrom] = useState(existing?.from ?? params.get('from') ?? me)
@@ -50,6 +51,8 @@ function SettlementFormBody() {
   )
   const [date, setDate] = useState(() => dateToInput(existing?.date ?? new Date()))
   const [error, setError] = useState<string | null>(null)
+  const amount = parseAmount(amountText, currency)
+  const conv = useConversion({ groupCurrency: group.currency, currency, amount, existing })
 
   if (sid && !existing) return <NotFound what="Este pago ya no existe." />
 
@@ -58,11 +61,11 @@ function SettlementFormBody() {
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const amount = parseAmount(amountText, currency)
     if (from === to || !to) return setError('Quien paga y quien recibe deben ser personas distintas.')
     if (!amount) return setError('Escribe un monto válido.')
+    if (conv.rateError) return setError(conv.rateError)
     setError(null)
-    saveSettlement(group.id, { from, to, amount, currency, date: dateFromInput(date) }, existing?.id)
+    saveSettlement(group.id, { from, to, amount, currency, conversion: conv.conversion, date: dateFromInput(date) }, existing?.id)
     if (existing) setClosing(existing)
     goBack(`/g/${group.id}/saldos`)
   }
@@ -115,6 +118,7 @@ function SettlementFormBody() {
             />
           </IonItem>
         </IonList>
+        {conv.field}
 
         {error && <FormError>{error}</FormError>}
         <div className="actions">
