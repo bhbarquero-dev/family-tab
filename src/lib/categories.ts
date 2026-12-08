@@ -15,6 +15,10 @@ export const CATEGORIES = [
       'pali', 'maxi pali', 'maxipali', 'pricesmart', 'price smart', 'megasuper', 'mega super',
       'fresh market', 'perimercados', 'perimercado', 'mercado', 'feria', 'verduleria', 'carniceria',
       'pulperia', 'abarrotes', 'compras', 'despensa', 'frutas', 'verduras',
+      // Productos del súper (el plural con "s"/"es" ya cuenta: huevo → huevos, frijol → frijoles).
+      'queso', 'leche', 'huevo', 'pan', 'arroz', 'frijol', 'carne', 'pescado', 'fruta', 'verdura',
+      'azucar', 'mantequilla', 'natilla', 'yogurt', 'yogur', 'cereal', 'tortilla', 'jamon', 'atun',
+      'papel higienico', 'detergente', 'jabon', 'panal', 'panales',
     ],
   },
   {
