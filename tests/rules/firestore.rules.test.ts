@@ -222,6 +222,28 @@ describe('gastos', () => {
     )
   })
 
+  it('no acepta fechas futuras, salvo un día de margen por la zona horaria', async () => {
+    const db = as(ANA)
+    const inHours = (h: number) => Timestamp.fromMillis(Date.now() + h * 3600_000)
+    await assertSucceeds(setDoc(ref(db, 'hoy'), expense('ana', { date: inHours(12) })))
+    await assertFails(setDoc(ref(db, 'futuro'), expense('ana', { date: inHours(72) })))
+    await assertFails(
+      updateDoc(ref(db, 'e1'), { date: inHours(72), updatedBy: 'ana', updatedAt: serverTimestamp() }),
+    )
+  })
+
+  it('un gasto viejo con fecha futura se edita y borra si no cambia la fecha', async () => {
+    const future = Timestamp.fromMillis(Date.now() + 30 * 86400_000)
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'groups', GID, 'expenses', 'f1'), { ...expense('ana', { date: future }), updatedAt: Timestamp.now() })
+    })
+    const db = as(LUIS)
+    await assertSucceeds(updateDoc(ref(db, 'f1'), { amount: 500, updatedBy: 'luis', updatedAt: serverTimestamp() }))
+    await assertSucceeds(
+      updateDoc(ref(db, 'f1'), { deletedAt: serverTimestamp(), updatedBy: 'luis', updatedAt: serverTimestamp() }),
+    )
+  })
+
   it('no se puede borrar físicamente', async () => {
     await assertFails(deleteDoc(ref(as(ANA), 'e1')))
   })

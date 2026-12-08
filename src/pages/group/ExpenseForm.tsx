@@ -6,7 +6,7 @@ import { useConversion } from '../../components/useConversion'
 import { CurrencySegmented, PersonList, ShareList } from '../../components/pickers'
 import { FormError, NotFound } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
-import { dateFromInput, dateToInput, saveExpense, setDeleted } from '../../data/mutations'
+import { dateError, dateFromInput, dateToInput, saveExpense, setDeleted, todayInput } from '../../data/mutations'
 import { CATEGORIES, categoryInfo, guessCategory, isCategoryId, type CategoryId } from '../../lib/categories'
 import type { Shares } from '../../lib/debts'
 import { CURRENCIES, amountToInput, lastUsedCurrency, parseAmount, type Currency } from '../../lib/money'
@@ -74,6 +74,8 @@ function ExpenseFormBody({ back }: { back: string }) {
       errs.amount =
         currency === 'CRC' ? 'Escribe un monto válido, sin decimales. Ejemplo: 12500' : 'Escribe un monto válido. Ejemplo: 25,50'
     if (Object.keys(shares).length === 0) errs.shares = 'Marca al menos a una persona.'
+    const badDate = dateError(date, existing?.date)
+    if (badDate) errs.date = badDate
     if (conv.rateError) errs.rate = conv.rateError
     setErrors(errs)
     if (Object.keys(errs).length) return
@@ -121,11 +123,14 @@ function ExpenseFormBody({ back }: { back: string }) {
           </IonItem>
           <IonItem>
             <IonInput
+              className={errors.date ? 'ion-invalid ion-touched' : undefined}
               label="Fecha"
               labelPlacement="stacked"
               type="date"
+              max={todayInput()}
               value={date}
               onIonInput={(e) => setDate(String(e.detail.value ?? ''))}
+              errorText={errors.date}
             />
           </IonItem>
           <IonItem>
