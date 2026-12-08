@@ -421,3 +421,14 @@ ion-content::part(scroll) {
   color: #000;
   font-weight: 700;
 }
+
+/* Conversión a la moneda del grupo (formularios de gasto y pago). */
+.conversion-line strong {
+  color: #000;
+  font-weight: 600;
+}
+.conversion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 8px;
+}

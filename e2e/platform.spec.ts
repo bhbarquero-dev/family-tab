@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('en Safari de iPhone se muestra la guía de instalación', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'solo en iPhone')

@@ -6,6 +6,7 @@ import { LoadError, Loading, NotFound } from '../../components/States'
 import { useExpenses, useGroup, useSettlements, useUsers } from '../../data/hooks'
 import type { Entry, Expense, Group, Settlement } from '../../data/types'
 import { computeBalances } from '../../lib/debts'
+import { toGroupCurrency } from '../../lib/fx'
 
 export type GroupData = {
   me: string
@@ -72,7 +73,11 @@ export function GroupScreen({ title, back, right, children }: Props) {
       expenses: expenses.data,
       settlements: settlements.data,
       entries,
-      balances: computeBalances(expenses.data, settlements.data),
+      // En la moneda del grupo (los grupos viejos sin moneda siguen separados por moneda).
+      balances: computeBalances(
+        toGroupCurrency(expenses.data, group.data.currency),
+        toGroupCurrency(settlements.data, group.data.currency),
+      ),
       name,
       members: group.data.memberIds
         .map((id) => ({ id, name: name(id) }))

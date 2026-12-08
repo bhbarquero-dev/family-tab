@@ -3,6 +3,7 @@ import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonNote, IonSegment, Io
 import { chevronBack, chevronForward } from 'ionicons/icons'
 import { CurrencySegmented } from '../../components/pickers'
 import { categoryInfo, type CategoryId } from '../../lib/categories'
+import { toGroupCurrency } from '../../lib/fx'
 import { CURRENCIES, CURRENCY_INFO, formatAmount, lastUsedCurrency, type Currency } from '../../lib/money'
 import {
   monthAbbrev,
@@ -37,10 +38,15 @@ export function StatsTab() {
   const [period, setPeriod] = useState<Period>(() => periodOf(now, true))
   const [open, setOpen] = useState<CategoryId | null>(null)
 
-  const live = useMemo(() => expenses.filter((e) => !e.deletedAt), [expenses])
+  // Todo en la moneda del grupo; solo los grupos viejos sin moneda eligen moneda aquí.
+  const live = useMemo(
+    () => toGroupCurrency(expenses.filter((e) => !e.deletedAt), group.currency),
+    [expenses, group.currency],
+  )
   const used = CURRENCIES.filter((c) => live.some((e) => e.currency === c))
   const [picked, setPicked] = useState<Currency | null>(null)
-  const currency: Currency = picked && used.includes(picked) ? picked : lastUsedCurrency(live)
+  const currency: Currency =
+    picked && used.includes(picked) ? picked : group.currency && used.includes(group.currency) ? group.currency : lastUsedCurrency(live)
 
   const current = periodOf(now, monthly)
   const index = (p: Period) => p.year * 12 + (p.month ?? 0)

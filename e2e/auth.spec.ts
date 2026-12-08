@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { USERS, allow, disallow, listDocuments, resetEmulators } from './emulator'
 import { signIn } from './helpers'
 

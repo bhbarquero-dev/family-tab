@@ -2,6 +2,7 @@ import { IonButton, IonItem, IonLabel, IonList, IonNote } from '@ionic/react'
 import { simplifyDebts } from '../../lib/debts'
 import { CURRENCIES, CURRENCY_INFO, formatAmount } from '../../lib/money'
 import { debtPhrase } from '../../lib/phrases'
+import { CurrencyNotice } from './CurrencyNotice'
 import { useGroupData } from './groupData'
 
 export function BalancesTab() {
@@ -10,6 +11,8 @@ export function BalancesTab() {
 
   if (used.length === 0) {
     return (
+      <>
+      <CurrencyNotice tab="saldos" />
       <div className="card center" role="status">
         <p style={{ margin: 0, fontSize: '2.4rem' }} aria-hidden="true">
           ✅
@@ -19,11 +22,13 @@ export function BalancesTab() {
           Nadie le debe nada a nadie.
         </p>
       </div>
+      </>
     )
   }
 
   return (
     <>
+      <CurrencyNotice tab="saldos" />
       {used.map((currency) => {
         const b = balances[currency]!
         const transfers = simplifyDebts(b)

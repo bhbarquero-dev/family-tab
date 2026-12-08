@@ -3,8 +3,10 @@ import { add } from 'ionicons/icons'
 import type { Entry } from '../../data/types'
 import { categoryInfo, categoryOf } from '../../lib/categories'
 import { splitByShares } from '../../lib/debts'
+import { amountInGroup } from '../../lib/fx'
 import { formatAmount } from '../../lib/money'
 import { paymentPhrase } from '../../lib/phrases'
+import { CurrencyNotice } from './CurrencyNotice'
 import { useGroupData, type GroupData } from './groupData'
 
 const monthFmt = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' })
@@ -15,6 +17,11 @@ const Pending = () => <span className="pending-badge">Sin enviar</span>
 function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
   const { group, name, me } = data
   const date = dayFmt.format(entry.date.toDate())
+  // Monto principal en la moneda del grupo; si se pagó en otra, el original va debajo.
+  const inGroup = amountInGroup(entry, group.currency)
+  const converted = inGroup !== null && entry.currency !== group.currency
+  const shown = converted ? { amount: inGroup, currency: group.currency! } : { amount: entry.amount, currency: entry.currency }
+  const original = converted ? <p className="money">{`Pagado en ${formatAmount(entry.amount, entry.currency)}`}</p> : null
 
   if (entry.kind === 'settlement') {
     return (
@@ -28,15 +35,16 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
             {date}
             {entry.pending && <Pending />}
           </p>
+          {original}
         </IonLabel>
         <IonNote slot="end" color="success" className="money entry-amount">
-          {formatAmount(entry.amount, entry.currency)}
+          {formatAmount(shown.amount, shown.currency)}
         </IonNote>
       </IonItem>
     )
   }
 
-  const myShare = splitByShares(entry.amount, entry.shares)[me]
+  const myShare = splitByShares(shown.amount, entry.shares)[me]
   return (
     <IonItem routerLink={`/g/${group.id}/gastos/${entry.id}`} detail>
       <span slot="start" className="entry-icon" aria-hidden="true">
@@ -48,10 +56,11 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
           {entry.paidBy === me ? 'Pagaste tú' : `Pagó ${name(entry.paidBy)}`} · <span className="money">{date}</span>
           {entry.pending && <Pending />}
         </p>
-        {myShare ? <p>{`Tu parte: ${formatAmount(myShare, entry.currency)}`}</p> : null}
+        {myShare ? <p>{`Tu parte: ${formatAmount(myShare, shown.currency)}`}</p> : null}
+        {original}
       </IonLabel>
       <IonNote slot="end" className="money entry-amount">
-        {formatAmount(entry.amount, entry.currency)}
+        {formatAmount(shown.amount, shown.currency)}
       </IonNote>
     </IonItem>
   )
@@ -72,6 +81,7 @@ export function ExpensesTab() {
 
   return (
     <>
+      <CurrencyNotice tab="gastos" />
       <div className="actions" style={{ marginTop: 8 }}>
         <IonButton expand="block" shape="round" routerLink={`/g/${group.id}/gastos/nuevo`}>
           <IonIcon slot="start" icon={add} aria-hidden="true" />

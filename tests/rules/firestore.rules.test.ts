@@ -5,7 +5,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import { readFileSync } from 'node:fs'
-import { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore'
+import { doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, writeBatch } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { CATEGORY_IDS } from '../../src/lib/categories'
 
@@ -253,5 +253,133 @@ describe('pagos', () => {
   it('rechaza pagos a uno mismo o a no miembros', async () => {
     await assertFails(setDoc(ref(as(LUIS)), settlement('luis', { to: 'luis' })))
     await assertFails(setDoc(ref(as(LUIS)), settlement('luis', { to: 'pepe' })))
+  })
+})
+
+describe('moneda del grupo', () => {
+  const conv = (o: Record<string, unknown> = {}) => ({
+    rate: 445.26,
+    groupAmount: 4453, // $10,00 → ₡4 452,6
+    rateSource: 'bccr',
+    rateDate: '2026-12-07',
+    ...o,
+  })
+  const ref = (db: ReturnType<typeof as>, id = 'e2') => doc(db, 'groups', GID, 'expenses', id)
+  const setCurrency = (c: string) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'groups', GID), { currency: c })
+    })
+
+  it('crear un grupo con moneda; solo CRC, USD o EUR', async () => {
+    const base = { name: 'Viaje', memberIds: ['pepe'], createdBy: 'pepe', createdAt: serverTimestamp() }
+    await assertSucceeds(setDoc(doc(as(PEPE), 'groups', 'g2'), { ...base, currency: 'USD' }))
+    await assertFails(setDoc(doc(as(PEPE), 'groups', 'g3'), { ...base, currency: 'MXN' }))
+  })
+
+  it('en un grupo viejo sin moneda, la conversión es opcional', async () => {
+    await assertSucceeds(setDoc(ref(as(LUIS)), expense('luis', { currency: 'USD', amount: 1000 })))
+    await assertSucceeds(setDoc(ref(as(LUIS), 'e3'), expense('luis', { currency: 'USD', amount: 1000, ...conv() })))
+  })
+
+  it('en la moneda del grupo no lleva conversión', async () => {
+    await setCurrency('CRC')
+    await assertSucceeds(setDoc(ref(as(LUIS)), expense('luis')))
+    await assertFails(setDoc(ref(as(LUIS), 'e3'), expense('luis', conv({ rate: 1, groupAmount: 12000 }))))
+  })
+
+  it('en otra moneda la conversión es obligatoria y debe cuadrar', async () => {
+    await setCurrency('CRC')
+    const usd = { currency: 'USD', amount: 1000 }
+    await assertFails(setDoc(ref(as(LUIS)), expense('luis', usd)))
+    await assertSucceeds(setDoc(ref(as(LUIS)), expense('luis', { ...usd, ...conv() })))
+    await assertSucceeds(setDoc(ref(as(LUIS), 'e3'), expense('luis', { ...usd, ...conv({ rate: 500, groupAmount: 5000, rateSource: 'manual' }) })))
+    // groupAmount que no corresponde al tipo de cambio
+    await assertFails(setDoc(ref(as(LUIS), 'e4'), expense('luis', { ...usd, ...conv({ groupAmount: 9999 }) })))
+    // tipo de cambio inválido, fuente desconocida, fecha mal escrita, campos sueltos
+    await assertFails(setDoc(ref(as(LUIS), 'e5'), expense('luis', { ...usd, ...conv({ rate: 0 }) })))
+    await assertFails(setDoc(ref(as(LUIS), 'e6'), expense('luis', { ...usd, ...conv({ rateSource: 'yo' }) })))
+    await assertFails(setDoc(ref(as(LUIS), 'e7'), expense('luis', { ...usd, ...conv({ rateDate: 'hoy' }) })))
+    await assertFails(setDoc(ref(as(LUIS), 'e8'), expense('luis', { ...usd, groupAmount: 4453 })))
+  })
+
+  it('convierte a un grupo en dólares (de colones, con decimales)', async () => {
+    await setCurrency('USD')
+    // ₡10 000 → $22,46
+    await assertSucceeds(setDoc(ref(as(LUIS)), expense('luis', { amount: 10000, ...conv({ rate: 1 / 445.26, groupAmount: 2246 }) })))
+    // un monto mínimo nunca queda en 0
+    await assertSucceeds(setDoc(ref(as(LUIS), 'e3'), expense('luis', { amount: 1, ...conv({ rate: 1 / 445.26, groupAmount: 1 }) })))
+  })
+
+  it('los pagos siguen las mismas reglas', async () => {
+    await setCurrency('CRC')
+    const s = {
+      from: 'luis', to: 'ana', amount: 1000, currency: 'USD', date: Timestamp.now(),
+      createdBy: 'luis', updatedBy: 'luis', updatedAt: serverTimestamp(),
+    }
+    const sref = doc(as(LUIS), 'groups', GID, 'settlements', 's1')
+    await assertFails(setDoc(sref, s))
+    await assertSucceeds(setDoc(sref, { ...s, ...conv() }))
+  })
+
+  it('elegir la moneda de un grupo viejo convierte todo en un mismo lote', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      for (let i = 0; i < 30; i++)
+        await setDoc(doc(db, 'groups', GID, 'expenses', `u${i}`), { ...expense('ana', { currency: 'USD', amount: 1000 }), updatedAt: Timestamp.now() })
+    })
+    const db = as(LUIS)
+    const batch = writeBatch(db)
+    for (let i = 0; i < 30; i++)
+      batch.update(doc(db, 'groups', GID, 'expenses', `u${i}`), { ...conv(), updatedBy: 'luis', updatedAt: serverTimestamp() })
+    batch.update(doc(db, 'groups', GID), { currency: 'CRC' })
+    await assertSucceeds(batch.commit())
+  })
+
+  it('el mismo lote sin convertir un gasto en otra moneda se rechaza', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'groups', GID, 'expenses', 'u1'), { ...expense('ana', { currency: 'USD', amount: 1000 }), updatedAt: Timestamp.now() })
+    })
+    const db = as(LUIS)
+    const batch = writeBatch(db)
+    batch.update(doc(db, 'groups', GID, 'expenses', 'u1'), { title: 'Otro', updatedBy: 'luis', updatedAt: serverTimestamp() })
+    batch.update(doc(db, 'groups', GID), { currency: 'CRC' })
+    await assertFails(batch.commit())
+  })
+})
+
+describe('tipo de cambio del día', () => {
+  const rates = (by: string, o: Record<string, unknown> = {}) => ({
+    usdSell: 445.26,
+    usdBuy: 438.12,
+    eurCrc: 484.09,
+    eurUsd: 1.0872,
+    source: 'hacienda',
+    createdBy: by,
+    createdAt: serverTimestamp(),
+    ...o,
+  })
+  const ref = (db: ReturnType<typeof as>, id = '2026-12-07') => doc(db, 'rates', id)
+
+  it('cualquier persona permitida lo crea y lo lee', async () => {
+    await assertSucceeds(setDoc(ref(as(PEPE)), rates('pepe')))
+    await assertSucceeds(getDoc(ref(as(ANA))))
+    await assertFails(getDoc(ref(as(INTRUSO))))
+    await assertFails(setDoc(ref(as(INTRUSO), '2026-12-08'), rates('intruso')))
+  })
+
+  it('una vez creado no se cambia ni se borra', async () => {
+    await assertSucceeds(setDoc(ref(as(ANA)), rates('ana')))
+    await assertFails(setDoc(ref(as(LUIS)), rates('luis', { usdSell: 500 })))
+    await assertFails(updateDoc(ref(as(ANA)), { usdSell: 500 }))
+    await assertFails(deleteDoc(ref(as(ANA))))
+  })
+
+  it('rechaza valores fuera de rango, fechas raras y campos extra', async () => {
+    await assertFails(setDoc(ref(as(ANA), 'hoy'), rates('ana')))
+    await assertFails(setDoc(ref(as(ANA), '2026-12-01'), rates('ana', { usdSell: 4452 })))
+    await assertFails(setDoc(ref(as(ANA), '2026-12-02'), rates('ana', { eurUsd: 5 })))
+    await assertFails(setDoc(ref(as(ANA), '2026-12-03'), rates('ana', { source: 'yo' })))
+    await assertFails(setDoc(ref(as(ANA), '2026-12-04'), rates('ana', { createdBy: 'luis' })))
+    await assertFails(setDoc(ref(as(ANA), '2026-12-05'), rates('ana', { extra: 1 })))
   })
 })
