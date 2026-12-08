@@ -150,8 +150,9 @@ test.describe('con un grupo de dos', () => {
   test('un grupo viejo con varias monedas elige su moneda y todo se convierte', async ({ page }) => {
     // Grupo de antes: sin moneda, con gastos en colones y en dólares por separado.
     const gid = page.url().split('/g/')[1].split('/')[0]
+    // Sin recargar: la pantalla se entera sola del cambio. (Tras recargar, el service worker
+    // controla la página y en WebKit las llamadas a la API ya no pasarían por la simulación.)
     await removeField(`groups/${gid}`, 'currency')
-    await page.reload()
     await expect(page.getByText('Elige la moneda del grupo')).toBeVisible()
     await addExpense(page, { title: 'Pan', amount: '2000' })
     await addExpense(page, { title: 'Libro', amount: '10', currency: 'Dólares', paidBy: 'luis' })
@@ -166,8 +167,7 @@ test.describe('con un grupo de dos', () => {
       .locator('ion-segment-button', { hasText: 'Colones' })
       .click()
     await expect(page.getByText(/Hay 1 gasto o pago en otra moneda/)).toBeVisible()
-    // El tipo de cambio se busca al abrir Ajustes (Firestore + API): puede tardar unos segundos.
-    await expect(page.getByText(/\$1 = ₡450/)).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText(/\$1 = ₡450/)).toBeVisible()
     await page.getByRole('button', { name: 'Usar colones' }).click()
     await expect(page.getByText('No se puede cambiar porque el grupo ya tiene gastos.', { exact: false })).toBeVisible()
 
