@@ -6,7 +6,7 @@ import { useConversion } from '../../components/useConversion'
 import { CurrencySegmented, PersonList } from '../../components/pickers'
 import { FormError, NotFound } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
-import { dateFromInput, dateToInput, saveSettlement, setDeleted } from '../../data/mutations'
+import { dateError, dateFromInput, dateToInput, saveSettlement, setDeleted, todayInput } from '../../data/mutations'
 import { CURRENCIES, amountToInput, isCurrency, parseAmount, type Currency } from '../../lib/money'
 import { useGoBack } from '../../nav/useGoBack'
 import { useVisitKey } from '../../nav/useVisitKey'
@@ -63,6 +63,8 @@ function SettlementFormBody() {
     e.preventDefault()
     if (from === to || !to) return setError('Quien paga y quien recibe deben ser personas distintas.')
     if (!amount) return setError('Escribe un monto válido.')
+    const badDate = dateError(date, existing?.date)
+    if (badDate) return setError(badDate)
     if (conv.rateError) return setError(conv.rateError)
     setError(null)
     saveSettlement(group.id, { from, to, amount, currency, conversion: conv.conversion, date: dateFromInput(date) }, existing?.id)
@@ -113,6 +115,7 @@ function SettlementFormBody() {
               label="Fecha"
               labelPlacement="stacked"
               type="date"
+              max={todayInput()}
               value={date}
               onIonInput={(e) => setDate(String(e.detail.value ?? ''))}
             />

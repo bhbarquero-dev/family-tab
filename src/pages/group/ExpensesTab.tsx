@@ -1,5 +1,6 @@
 import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonNote } from '@ionic/react'
-import { add } from 'ionicons/icons'
+import { add, chevronDown } from 'ionicons/icons'
+import { useState } from 'react'
 import type { Entry } from '../../data/types'
 import { categoryInfo, categoryOf } from '../../lib/categories'
 import { splitByShares } from '../../lib/debts'
@@ -11,6 +12,9 @@ import { useGroupData, type GroupData } from './groupData'
 
 const monthFmt = new Intl.DateTimeFormat('es-CR', { month: 'long', year: 'numeric' })
 const dayFmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short' })
+
+/** Meses con gastos que se ven al abrir la lista, y cuántos más agrega cada toque. */
+const MONTHS_STEP = 2
 
 const Pending = () => <span className="pending-badge">Sin enviar</span>
 
@@ -25,7 +29,7 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
 
   if (entry.kind === 'settlement') {
     return (
-      <IonItem routerLink={`/g/${group.id}/gastos/pago/${entry.id}`} detail>
+      <IonItem className="entry-settlement" routerLink={`/g/${group.id}/gastos/pago/${entry.id}`} detail>
         <span slot="start" className="entry-icon" aria-hidden="true">
           💸
         </span>
@@ -69,6 +73,8 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
 export function ExpensesTab() {
   const data = useGroupData()
   const { entries, group } = data
+  // Solo cambia lo que se dibuja: saldos y estadísticas siguen usando todos los gastos.
+  const [visibleMonths, setVisibleMonths] = useState(MONTHS_STEP)
 
   const months: { label: string; items: Entry[] }[] = []
   for (const e of entries) {
@@ -97,7 +103,7 @@ export function ExpensesTab() {
           </p>
         </div>
       ) : (
-        months.map((m) => (
+        months.slice(0, visibleMonths).map((m) => (
           <section key={m.label} aria-label={m.label}>
             <h2 className="section-title">{m.label}</h2>
             <IonList inset>
@@ -107,6 +113,14 @@ export function ExpensesTab() {
             </IonList>
           </section>
         ))
+      )}
+      {months.length > visibleMonths && (
+        <div className="actions">
+          <IonButton expand="block" fill="clear" onClick={() => setVisibleMonths((n) => n + MONTHS_STEP)}>
+            <IonIcon slot="start" icon={chevronDown} aria-hidden="true" />
+            Ver meses anteriores
+          </IonButton>
+        </div>
       )}
     </>
   )

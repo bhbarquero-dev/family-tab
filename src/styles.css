@@ -21,6 +21,8 @@
   --ion-toolbar-background: #f2f2f7;
   --ion-tab-bar-background: rgba(249, 249, 249, 0.94);
   --gray: #6b6b70; /* texto secundario con contraste AA sobre blanco y gris */
+  /* Fondo de los pagos en la lista: un gris apenas distinto del blanco de los gastos. */
+  --payment-background: #f4f4f7;
 }
 
 /* Texto base algo más grande que el de iOS (17px → 18px). */
@@ -218,6 +220,10 @@ input {
   height: 44px;
   margin: 0;
   font-size: 1.3rem;
+}
+
+.entry-settlement {
+  --background: var(--payment-background);
 }
 
 .entry-icon {

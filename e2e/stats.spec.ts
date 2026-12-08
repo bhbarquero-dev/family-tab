@@ -124,6 +124,67 @@ test.describe('con un grupo de dos', () => {
     await expect(total).toContainText('₡8 000')
   })
 
+  test('la lista muestra los dos meses más recientes, y los saldos cuentan todo', async ({ page }) => {
+    const now = new Date()
+    const monthsAgo = (n: number) => new Date(now.getFullYear(), now.getMonth() - n, 15)
+    const addDated = async (title: string, d: Date) => {
+      await tap(page, 'Agregar gasto')
+      await field(page, '¿Qué fue?').fill(title)
+      await field(page, '¿Cuánto?').fill('2.000')
+      await field(page, 'Fecha').fill(iso(d))
+      await page.getByRole('button', { name: 'Guardar gasto' }).click()
+      await expect(page.getByText(title, { exact: true })).toBeVisible()
+    }
+    // Del más viejo al más nuevo: cada uno se ve al guardarlo.
+    await addDated('Gasto viejo', monthsAgo(2))
+    await addDated('Gasto anterior', monthsAgo(1))
+    await addDated('Gasto actual', now)
+
+    await expect(page.getByText('Gasto viejo', { exact: true })).toBeHidden()
+    await expect(page.getByText('Gasto anterior', { exact: true })).toBeVisible()
+
+    // Los saldos sí incluyen el gasto que no se ve: 3 × ₡2 000, la mitad de luis.
+    await tab(page, 'Saldos').click()
+    await expect(page.getByText('luis te debe ₡3 000')).toBeVisible()
+
+    await tab(page, 'Gastos').click()
+    await tap(page, 'Ver meses anteriores')
+    await expect(page.getByText('Gasto viejo', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ver meses anteriores' }).filter({ visible: true })).toHaveCount(0)
+  })
+
+  test('no deja anotar gastos con fecha futura', async ({ page }) => {
+    const now = new Date()
+    const tomorrow = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+
+    await tap(page, 'Agregar gasto')
+    await field(page, '¿Qué fue?').fill('Mañana')
+    await field(page, '¿Cuánto?').fill('1.000')
+    await expect(field(page, 'Fecha')).toHaveAttribute('max', iso(now))
+    await field(page, 'Fecha').fill(tomorrow)
+    await page.getByRole('button', { name: 'Guardar gasto' }).click()
+    await expect(page.getByText('La fecha no puede ser futura.').filter({ visible: true })).toBeVisible()
+    await field(page, 'Fecha').fill(iso(now))
+    await page.getByRole('button', { name: 'Guardar gasto' }).click()
+    await expect(page.getByText('Mañana', { exact: true })).toBeVisible()
+
+  })
+
+  test('no deja anotar pagos con fecha futura', async ({ page }) => {
+    const now = new Date()
+    const tomorrow = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+    await addExpense(page, { title: 'Cena', amount: '1.000' })
+    await tab(page, 'Saldos').click()
+    await tap(page, 'Registrar otro pago')
+    await expect(page.getByRole('heading', { name: /pago/i })).toBeVisible()
+    await expectNoInvisiblePages(page)
+    await field(page, '¿Cuánto?').fill('500')
+    await expect(field(page, 'Fecha')).toHaveAttribute('max', iso(now))
+    await field(page, 'Fecha').fill(tomorrow)
+    await page.getByRole('button', { name: 'Guardar pago' }).filter({ visible: true }).click()
+    await expect(page.getByText('La fecha no puede ser futura.').filter({ visible: true })).toBeVisible()
+  })
+
   test('sin gastos muestra un mensaje, y el engranaje funciona en la pestaña', async ({ page }) => {
     await tab(page, 'Estadísticas').click()
     await expect(page.getByText('Cuando anoten gastos, aquí verán en qué se va la plata cada mes.')).toBeVisible()

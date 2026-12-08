@@ -47,6 +47,19 @@ export function dateFromInput(value: string): Timestamp {
   const [y, m, d] = value.split('-').map(Number)
   return Timestamp.fromDate(new Date(y, m - 1, d, 12))
 }
+/** Hoy en la hora local, en el formato del campo de fecha (AAAA-MM-DD). */
+export const todayInput = () => dateToInput(new Date())
+
+/**
+ * Error de la fecha elegida, o null si sirve. No se aceptan fechas futuras, salvo
+ * que sea la misma que ya tenía un registro viejo (así se puede editar igual).
+ */
+export function dateError(value: string, existing?: Timestamp): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Elige una fecha.'
+  if (value > todayInput() && !(existing && value === dateToInput(existing))) return 'La fecha no puede ser futura.'
+  return null
+}
+
 export function dateToInput(ts: Timestamp | Date): string {
   const d = ts instanceof Date ? ts : ts.toDate()
   const pad = (n: number) => String(n).padStart(2, '0')

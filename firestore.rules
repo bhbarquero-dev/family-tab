@@ -132,6 +132,10 @@ service cloud.firestore {
         return d.updatedBy == request.auth.uid
           && d.updatedAt == request.time
           && d.date is timestamp
+          // Sin fechas futuras (con un día de margen por la zona horaria). Un registro
+          // viejo con fecha futura se puede editar o borrar si no le cambian la fecha.
+          && (d.date <= request.time + duration.value(1, 'd')
+              || (request.method == 'update' && d.date == resource.data.date))
           && (!('deletedAt' in d) || d.deletedAt == null || d.deletedAt is timestamp)
           && (request.method == 'create'
               ? d.createdBy == request.auth.uid
