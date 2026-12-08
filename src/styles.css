@@ -240,19 +240,6 @@ ion-item h2 {
   margin: 0;
 }
 
-.amount-symbol {
-  margin-inline-end: 10px;
-  font-size: 1.4rem;
-  font-weight: 600;
-  color: var(--gray);
-}
-.amount-input {
-  --highlight-color-focused: var(--ion-color-primary);
-}
-.amount-input input {
-  font-size: 1.5rem !important;
-  font-weight: 600;
-}
 .share-detail {
   font-size: 0.85rem;
 }
@@ -439,26 +426,26 @@ ion-content::part(scroll) {
   margin: 0 8px;
 }
 
-/* ---------- Formulario de gasto: campos tipo píldora ---------- */
+/* ---------- Formularios de gasto y pago: campos tipo píldora ---------- */
 
-.expense-form {
+.pill-form {
   padding: 0 16px;
 }
-.expense-form .actions {
+.pill-form .actions {
   margin: 1.8rem 0 0;
 }
-.expense-form .form-error,
-.expense-form .footnote {
+.pill-form .form-error,
+.pill-form .footnote {
   margin-left: 4px;
   margin-right: 4px;
 }
-.expense-form .conversion .footnote {
+.pill-form .conversion .footnote {
   margin-left: 4px;
 }
-.expense-form .conversion-actions {
+.pill-form .conversion-actions {
   margin: 0 -10px;
 }
-.expense-form .conversion ion-list {
+.pill-form .conversion ion-list {
   margin: 10px 0 0;
 }
 
