@@ -43,6 +43,13 @@ Proyecto: `family-tab-5970b`.
 3. **Firestore → Reglas:** pegar el contenido de [`firestore.rules`](firestore.rules) y **Publicar**. Repetir cada vez que cambie ese archivo.
    - Alternativa por terminal: `npx firebase login` y luego `npx firebase deploy --only firestore:rules`.
 4. **Firestore → colección `allowed`:** un documento por cada correo autorizado (ver arriba).
+5. **API key:** GitHub → *Settings* → *Secrets and variables* → *Actions* → secret `GOOGLE_API_KEY` con la "Clave de API web" (Firebase Console → Configuración del proyecto → General). El deploy falla si no existe. Para `npm run dev`, copiar `.env.example` a `.env.local` y ponerla ahí.
+6. **Restringir la API key** (Google Cloud Console → *APIs y servicios* → *Credenciales* → la llave "Browser key (auto created by Firebase)"):
+   - *Restricciones de aplicación:* **Sitios web** → `https://bhbarquero-dev.github.io/*`, `https://family-tab-5970b.firebaseapp.com/*` (lo usa el login de Google) y, para desarrollo, `http://localhost:5173/*`.
+   - *Restricciones de API:* solo las que usa la app: **Identity Toolkit API**, **Token Service API**, **Cloud Firestore API** y **Firebase Installations API**.
+   - Opcional: **App Check** (Firebase Console → App Check) con reCAPTCHA Enterprise, para rechazar clientes que no sean la app.
+
+La API key **no es un secreto**: el navegador la necesita y queda en el JS publicado. Tenerla en un secret solo la saca del código; lo que la protege son las restricciones del paso 6, y los datos los protegen `firestore.rules` y la lista `allowed`.
 
 ## Publicación (GitHub Pages)
 
@@ -59,7 +66,7 @@ npm install
 ```
 
 ```bash
-npm run dev          # app contra el Firebase real
+npm run dev          # app contra el Firebase real (necesita .env.local, ver .env.example)
 ```
 
 ```bash
