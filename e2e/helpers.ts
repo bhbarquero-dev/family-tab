@@ -78,9 +78,12 @@ export async function fillExpense(page: Page, o: Partial<ExpenseOpts>) {
 export const tab = (page: Page, name: 'Gastos' | 'Saldos' | 'Estadísticas') =>
   page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab', { name })
 
-/** Combo de moneda del formulario de gasto ("Colones", "Dólares", "Euros"). */
-const CURRENCY_CODES: Record<string, string> = { Colones: 'CRC', Dólares: 'USD', Euros: 'EUR' }
-export const pickCurrency = (page: Page, name: string) => field(page, 'Moneda').selectOption(CURRENCY_CODES[name])
+/** Elige la moneda en el formulario por el nombre que ve la persona ("Colones", "Dólares", "Euros"). */
+export async function pickCurrency(page: Page, name: string) {
+  const select = field(page, 'Moneda')
+  const label = await select.locator('option', { hasText: name }).textContent()
+  await select.selectOption({ label: label! })
+}
 
 /**
  * Ninguna pantalla quedó transparente a mitad de una transición de Ionic.
