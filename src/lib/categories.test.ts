@@ -1,39 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import { CATEGORIES, categoryOf, guessCategory } from './categories'
 
+// Lista inventada: las reglas se prueban sin depender de las palabras reales de la app.
+const LIST = [
+  { id: 'a', keywords: ['flor', 'luna', 'mar azul'] },
+  { id: 'b', keywords: ['sol', 'mar'] },
+  { id: 'c', keywords: ['nino'] },
+]
+const guess = (title: string) => guessCategory(title, LIST)
+
 describe('guessCategory', () => {
   it('no distingue mayúsculas, tildes, ñ ni signos', () => {
-    expect(guessCategory('¡MÉDICO!')).toBe(guessCategory('medico'))
-    expect(guessCategory('Cumpleaños')).toBe(guessCategory('cumpleanos'))
+    expect(guess('¡SÓL!')).toBe('b')
+    expect(guess('Niño')).toBe('c')
   })
 
   it('acepta el plural con "s" y con "es"', () => {
-    expect(guessCategory('Pizzas')).toBe(guessCategory('Pizza'))
-    expect(guessCategory('Frijoles')).toBe(guessCategory('Frijol'))
+    expect(guess('Lunas')).toBe('a')
+    expect(guess('Flores')).toBe('a')
   })
 
   it('solo reconoce palabras completas', () => {
-    expect(guessCategory('Superman')).toBe('otros')
-    expect(guessCategory('Pantalón')).not.toBe(guessCategory('Pan'))
+    expect(guess('Girasol')).toBe('otros')
+    expect(guess('Soleado')).toBe('otros')
   })
 
   it('reconoce palabras clave de varias palabras', () => {
-    expect(guessCategory('Compras en Mas x Menos')).toBe('super')
+    expect(guess('Viaje al Mar Azul')).toBe('a')
   })
 
   it('gana la palabra clave que aparece primero', () => {
-    expect(guessCategory('Cena de cumpleaños')).toBe('comida')
-    expect(guessCategory('Cumpleaños con cena')).toBe('regalos')
+    expect(guess('Luna y sol')).toBe('a')
+    expect(guess('Sol y luna')).toBe('b')
   })
 
   it('si dos empiezan igual, gana la más larga', () => {
-    expect(guessCategory('Uber')).toBe('transporte')
-    expect(guessCategory('Uber Eats')).toBe('comida')
+    expect(guess('Mar')).toBe('b')
+    expect(guess('Mar azul')).toBe('a')
   })
 
-  it('lo que no coincide con nada queda en "Otros"', () => {
-    expect(guessCategory('Cosas varias')).toBe('otros')
-    expect(guessCategory('')).toBe('otros')
+  it('lo que no coincide con nada queda en "otros"', () => {
+    expect(guess('Cosas varias')).toBe('otros')
+    expect(guess('')).toBe('otros')
   })
 })
 
@@ -54,9 +62,10 @@ describe('CATEGORIES', () => {
 
 describe('categoryOf', () => {
   it('la corrección manual manda sobre la adivinada', () => {
+    expect(guessCategory('Walmart')).not.toBe('regalos')
     expect(categoryOf({ title: 'Walmart', category: 'regalos' })).toBe('regalos')
   })
   it('una categoría desconocida se ignora', () => {
-    expect(categoryOf({ title: 'Walmart', category: 'casino' })).toBe('super')
+    expect(categoryOf({ title: 'Walmart', category: 'casino' })).toBe(guessCategory('Walmart'))
   })
 })
