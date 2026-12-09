@@ -15,6 +15,10 @@ export const CATEGORIES = [
       'pali', 'maxi pali', 'maxipali', 'pricesmart', 'price smart', 'megasuper', 'mega super',
       'fresh market', 'perimercados', 'perimercado', 'mercado', 'feria', 'verduleria', 'carniceria',
       'pulperia', 'abarrotes', 'compras', 'despensa', 'frutas', 'verduras',
+      // Productos del súper (el plural con "s"/"es" ya cuenta: huevo → huevos, frijol → frijoles).
+      'queso', 'leche', 'huevo', 'pan', 'arroz', 'frijol', 'carne', 'pescado', 'fruta', 'verdura',
+      'azucar', 'mantequilla', 'natilla', 'yogurt', 'yogur', 'cereal', 'tortilla', 'jamon', 'atun',
+      'papel higienico', 'detergente', 'jabon', 'panal', 'panales',
     ],
   },
   {
@@ -141,9 +145,14 @@ function normalize(text: string): string {
   return ` ${words} `
 }
 
-const RULES: { kw: string; id: CategoryId }[] = CATEGORIES.flatMap((c) =>
-  c.keywords.map((k) => ({ kw: normalize(k).trim(), id: c.id as CategoryId })),
-)
+/** Una categoría para adivinar: su id y sus palabras clave. */
+type KeywordList<Id extends string> = readonly { id: Id; keywords: readonly string[] }[]
+
+function compile<Id extends string>(categories: KeywordList<Id>): { kw: string; id: Id }[] {
+  return categories.flatMap((c) => c.keywords.map((k) => ({ kw: normalize(k).trim(), id: c.id })))
+}
+
+const RULES = compile<CategoryId>(CATEGORIES)
 
 /** Posición de la palabra clave como palabra completa (o en plural con "s"/"es"), o -1. */
 function find(text: string, kw: string): number {
@@ -159,12 +168,18 @@ function find(text: string, kw: string): number {
  * Categoría adivinada por el nombre, sin importar mayúsculas ni tildes. Gana la
  * palabra clave que aparece primero ("Cena de cumpleaños" → comida) y, si empiezan
  * igual, la más larga ("Uber Eats" → comida, no transporte). Solo palabras
- * completas: "Superman" no es supermercado.
+ * completas: "Superman" no es supermercado. Sin coincidencias → "otros".
+ *
+ * Usa las categorías de la app; se le puede pasar otra lista (las pruebas lo hacen
+ * para probar las reglas sin depender de las palabras reales).
  */
-export function guessCategory(title: string): CategoryId {
+export function guessCategory(title: string): CategoryId
+export function guessCategory<Id extends string>(title: string, categories: KeywordList<Id>): Id | 'otros'
+export function guessCategory(title: string, categories?: KeywordList<string>): string {
+  const rules = categories ? compile(categories) : RULES
   const text = normalize(title)
-  let best: { at: number; len: number; id: CategoryId } | null = null
-  for (const { kw, id } of RULES) {
+  let best: { at: number; len: number; id: string } | null = null
+  for (const { kw, id } of rules) {
     const at = find(text, kw)
     if (at === -1) continue
     if (!best || at < best.at || (at === best.at && kw.length > best.len)) best = { at, len: kw.length, id }
