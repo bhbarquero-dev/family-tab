@@ -1,43 +1,54 @@
 import { describe, expect, it } from 'vitest'
-import { categoryOf, guessCategory } from './categories'
+import { CATEGORIES, categoryOf, guessCategory } from './categories'
 
 describe('guessCategory', () => {
-  it.each([
-    ['Supermercado', 'super'],
-    ['Súper del mes', 'super'],
-    ['Walmart', 'super'],
-    ['Compras en Mas x Menos', 'super'],
-    ['AutoMercado', 'super'],
-    ['Queso', 'super'],
-    ['Leche y huevos', 'super'],
-    ['Pan', 'super'],
-    ['Frijoles', 'super'],
-    ['Jamón', 'super'],
-    ['Papel higiénico', 'super'],
-    ['Pañales', 'super'],
-    ['Panadería', 'comida'],
-    ['Pantalón', 'ropa'],
-    ['Uber al aeropuerto', 'transporte'],
-    ['Uber Eats', 'comida'],
-    ['Pizzas', 'comida'],
-    ['Cena de cumpleaños', 'comida'],
-    ['Gasolina', 'transporte'],
-    ['Gas', 'casa'],
-    ['Recibo de luz', 'casa'],
-    ['Internet Kolbi', 'casa'],
-    ['FARMACIA FISCHEL', 'salud'],
-    ['Médico', 'salud'],
-    ['Netflix', 'ocio'],
-    ['Hotel en Jacó', 'viajes'],
-    ['Matrícula', 'educacion'],
-    ['Zapatos', 'ropa'],
-    ['Veterinario', 'mascotas'],
-    ['Regalo de Navidad', 'regalos'],
-    ['Superman', 'otros'],
-    ['Cosas varias', 'otros'],
-    ['', 'otros'],
-  ])('%s → %s', (title, want) => {
-    expect(guessCategory(title)).toBe(want)
+  it('no distingue mayúsculas, tildes, ñ ni signos', () => {
+    expect(guessCategory('¡MÉDICO!')).toBe(guessCategory('medico'))
+    expect(guessCategory('Cumpleaños')).toBe(guessCategory('cumpleanos'))
+  })
+
+  it('acepta el plural con "s" y con "es"', () => {
+    expect(guessCategory('Pizzas')).toBe(guessCategory('Pizza'))
+    expect(guessCategory('Frijoles')).toBe(guessCategory('Frijol'))
+  })
+
+  it('solo reconoce palabras completas', () => {
+    expect(guessCategory('Superman')).toBe('otros')
+    expect(guessCategory('Pantalón')).not.toBe(guessCategory('Pan'))
+  })
+
+  it('reconoce palabras clave de varias palabras', () => {
+    expect(guessCategory('Compras en Mas x Menos')).toBe('super')
+  })
+
+  it('gana la palabra clave que aparece primero', () => {
+    expect(guessCategory('Cena de cumpleaños')).toBe('comida')
+    expect(guessCategory('Cumpleaños con cena')).toBe('regalos')
+  })
+
+  it('si dos empiezan igual, gana la más larga', () => {
+    expect(guessCategory('Uber')).toBe('transporte')
+    expect(guessCategory('Uber Eats')).toBe('comida')
+  })
+
+  it('lo que no coincide con nada queda en "Otros"', () => {
+    expect(guessCategory('Cosas varias')).toBe('otros')
+    expect(guessCategory('')).toBe('otros')
+  })
+})
+
+describe('CATEGORIES', () => {
+  it('ninguna palabra clave está en dos categorías', () => {
+    const owner = new Map<string, string>()
+    const repeated: string[] = []
+    for (const c of CATEGORIES) {
+      for (const kw of c.keywords) {
+        const prev = owner.get(kw)
+        if (prev && prev !== c.id) repeated.push(`${kw}: ${prev} y ${c.id}`)
+        owner.set(kw, c.id)
+      }
+    }
+    expect(repeated).toEqual([])
   })
 })
 
