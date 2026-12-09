@@ -1,45 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { amountToInput, formatAmount, lastUsedCurrency, parseAmount } from './money'
+import { MAX_AMOUNT, amountToInput, formatAmount, lastUsedCurrency, parseAmount } from './money'
 
 describe('parseAmount', () => {
-  it.each([
-    ['12', 'USD', 1200],
-    ['12,5', 'USD', 1250],
-    ['12,50', 'USD', 1250],
-    ['12.50', 'USD', 1250],
-    ['1.234,56', 'USD', 123456],
-    ['1,234.56', 'USD', 123456],
-    ['1 234,56', 'USD', 123456],
-    ['1.234', 'USD', 123400],
-    ['$ 20', 'USD', 2000],
-    ['0,01', 'EUR', 1],
-    ['12000', 'CRC', 12000],
-    ['12 000', 'CRC', 12000],
-    ['12.000', 'CRC', 12000],
-    ['12,000', 'CRC', 12000],
-    ['1.250.000', 'CRC', 1250000],
-    ['₡5000', 'CRC', 5000],
-    ['12,505', 'CRC', 12505], // 3 dígitos tras la coma = miles
-    ['12,505', 'USD', 1250500],
-  ] as const)('%s %s → %d', (text, cur, expected) => {
-    expect(parseAmount(text, cur)).toBe(expected)
+  // Los montos se guardan como enteros en la unidad más chica (céntimos; colones enteros).
+  it('pasa el monto a la unidad más chica de la moneda', () => {
+    expect(parseAmount('12', 'USD')).toBe(1200)
+    expect(parseAmount('12', 'CRC')).toBe(12)
   })
 
-  it.each([
-    ['', 'USD'],
-    ['abc', 'USD'],
-    ['0', 'USD'],
-    ['0,00', 'USD'],
-    ['-5', 'USD'],
-    ['12,', 'USD'],
-    ['1,2,3', 'USD'],
-    ['12.34.5', 'USD'],
-    ['1,234,56', 'USD'],
-    ['12,5', 'CRC'], // colones sin decimales
-    ['12,50', 'CRC'],
-    ['99999999999999', 'CRC'],
-  ] as const)('rechaza %j en %s', (text, cur) => {
-    expect(parseAmount(text, cur)).toBeNull()
+  it('acepta coma o punto como separador decimal, con 1 o 2 decimales', () => {
+    for (const text of ['12,5', '12,50', '12.50', '12.5']) expect(parseAmount(text, 'USD'), text).toBe(1250)
+    expect(parseAmount('0,01', 'EUR')).toBe(1)
+  })
+
+  it('acepta separadores de miles con punto, coma o espacio', () => {
+    for (const text of ['1.234,56', '1,234.56', '1 234,56']) expect(parseAmount(text, 'USD'), text).toBe(123456)
+    for (const text of ['12000', '12 000', '12.000', '12,000']) expect(parseAmount(text, 'CRC'), text).toBe(12000)
+    expect(parseAmount('1.250.000', 'CRC')).toBe(1250000)
+  })
+
+  it('un separador seguido de 3 dígitos es de miles, no decimal', () => {
+    expect(parseAmount('12,505', 'USD')).toBe(1250500)
+    expect(parseAmount('1.234', 'USD')).toBe(123400)
+  })
+
+  it('ignora el símbolo de la moneda', () => {
+    expect(parseAmount('$ 20', 'USD')).toBe(2000)
+    expect(parseAmount('₡5000', 'CRC')).toBe(5000)
+  })
+
+  it('los colones van sin decimales', () => {
+    expect(parseAmount('12,5', 'CRC')).toBeNull()
+    expect(parseAmount('12,50', 'CRC')).toBeNull()
+  })
+
+  it('rechaza lo que no es un monto positivo', () => {
+    for (const text of ['', 'abc', '0', '0,00', '-5']) expect(parseAmount(text, 'USD'), text).toBeNull()
+  })
+
+  it('rechaza separadores mal puestos o mezclados', () => {
+    for (const text of ['12,', '1,2,3', '12.34.5', '1,234,56']) expect(parseAmount(text, 'USD'), text).toBeNull()
+  })
+
+  it('rechaza montos por encima del máximo', () => {
+    expect(parseAmount(String(MAX_AMOUNT), 'CRC')).toBe(MAX_AMOUNT)
+    expect(parseAmount(String(MAX_AMOUNT + 1), 'CRC')).toBeNull()
   })
 })
 

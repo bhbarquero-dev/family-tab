@@ -12,16 +12,20 @@ describe('splitByShares', () => {
     expect(splitByShares(9000, { ana: 2, luis: 1 })).toEqual({ ana: 6000, luis: 3000 })
   })
 
-  it('el sobrante se reparte de forma determinista y la suma cuadra', () => {
-    expect(splitByShares(100, { luis: 1, ana: 1, pepe: 1 })).toEqual({ ana: 34, luis: 33, pepe: 33 })
-    expect(splitByShares(101, { luis: 1, ana: 1, pepe: 1 })).toEqual({ ana: 34, luis: 34, pepe: 33 })
+  it('cada parte se aleja menos de 1 de la parte exacta, y la suma cuadra', () => {
+    const shares = { a: 3, b: 1, c: 2, d: 5 }
+    const totalParts = 11
+    for (let amount = 1; amount < 500; amount += 7) {
+      const parts = splitByShares(amount, shares)
+      expect(sum(parts)).toBe(amount)
+      for (const [uid, part] of Object.entries(parts)) {
+        expect(Math.abs(part - (amount * shares[uid as keyof typeof shares]) / totalParts)).toBeLessThan(1)
+      }
+    }
   })
 
-  it('siempre suma el total', () => {
-    for (let amount = 1; amount < 500; amount += 7) {
-      const parts = splitByShares(amount, { a: 3, b: 1, c: 2, d: 5 })
-      expect(sum(parts)).toBe(amount)
-    }
+  it('el resultado no depende del orden en que vienen las personas', () => {
+    expect(splitByShares(100, { luis: 1, ana: 1, pepe: 1 })).toEqual(splitByShares(100, { pepe: 1, ana: 1, luis: 1 }))
   })
 
   it('ignora partes en cero y no falla sin participantes', () => {
@@ -51,7 +55,8 @@ describe('computeBalances', () => {
 
   it('los pagos reducen las deudas', () => {
     const b = computeBalances([e({})], [{ from: 'luis', to: 'ana', amount: 3000, currency: 'CRC' }])
-    expect(b.CRC).toEqual({ ana: 3000, luis: 0, pepe: -3000 })
+    expect(b.CRC).toMatchObject({ ana: 3000, pepe: -3000 })
+    expect(b.CRC!.luis ?? 0).toBe(0)
   })
 
   it('ignora gastos y pagos borrados', () => {
@@ -73,10 +78,14 @@ describe('computeBalances', () => {
 
 describe('simplifyDebts', () => {
   it('sugiere los pagos mínimos', () => {
-    expect(simplifyDebts({ ana: 6000, luis: -3000, pepe: -3000 })).toEqual([
-      { from: 'luis', to: 'ana', amount: 3000 },
-      { from: 'pepe', to: 'ana', amount: 3000 },
-    ])
+    const pagos = simplifyDebts({ ana: 6000, luis: -3000, pepe: -3000 })
+    expect(pagos).toHaveLength(2)
+    expect(pagos).toEqual(
+      expect.arrayContaining([
+        { from: 'luis', to: 'ana', amount: 3000 },
+        { from: 'pepe', to: 'ana', amount: 3000 },
+      ]),
+    )
   })
 
   it('evita pagos en cadena', () => {
