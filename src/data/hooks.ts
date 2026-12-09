@@ -64,7 +64,7 @@ function useQuery<T>(q: Query | null, map: (d: QueryDocumentSnapshot) => T, key:
           onError,
         ),
       (err) => {
-        console.error(key, err)
+        console.error('Error al leer %s:', key, err)
         setState({ key, value: { status: 'error' } })
       },
     )
@@ -90,7 +90,7 @@ function useDoc<T>(
         ),
       // Sin permiso (tras reintentar) = no es miembro o el grupo no existe.
       (err) => {
-        console.error(path, err)
+        console.error('Error al leer %s:', path, err)
         setState({ key: path, value: err.code === 'permission-denied' ? { status: 'ready', data: null } : { status: 'error' } })
       },
     )
