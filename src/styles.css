@@ -23,6 +23,57 @@
   --gray: #6b6b70; /* texto secundario con contraste AA sobre blanco y gris */
   /* Fondo de los pagos en la lista: un gris apenas distinto del blanco de los gastos. */
   --payment-background: #f4f4f7;
+  /* Colores propios con nombre de uso, para que el modo oscuro los cambie en un solo lugar. */
+  --text: #000;
+  --surface: #fff; /* tarjetas y campos sobre el fondo gris */
+  --separator: #e5e5ea;
+  --placeholder: #a1a1a6;
+  --outline: #c7c7cc;
+  --error-background: #fdecee;
+  --error-text: #b00012;
+  --info-background: #e5f0ff;
+  --info-text: #003d80;
+  --pending-background: #fff3c4;
+  --pending-text: #7a5200;
+  color-scheme: light dark; /* controles nativos (combos, fechas, barras) según el sistema */
+}
+
+/* Modo oscuro: sigue la preferencia del sistema (colores oscuros de iOS).
+   Va también en `.ios body` porque la paleta oscura de Ionic define ahí sus colores. */
+@media (prefers-color-scheme: dark) {
+  :root,
+  .ios body {
+    --ion-color-primary: #0a84ff;
+    --ion-color-primary-rgb: 10, 132, 255;
+    --ion-color-primary-contrast: #ffffff;
+    --ion-color-primary-contrast-rgb: 255, 255, 255;
+    --ion-color-primary-shade: #0974e0;
+    --ion-color-primary-tint: #2390ff;
+    --ion-color-danger: #ff6961;
+    --ion-color-danger-rgb: 255, 105, 97;
+    --ion-color-success: #30d158;
+    --ion-color-success-rgb: 48, 209, 88;
+    --ion-background-color: #000000;
+    --ion-background-color-rgb: 0, 0, 0;
+    --ion-text-color: #ffffff;
+    --ion-text-color-rgb: 255, 255, 255;
+    --ion-item-background: #1c1c1e;
+    --ion-toolbar-background: #000000;
+    --ion-tab-bar-background: rgba(22, 22, 23, 0.94);
+    --gray: #98989f; /* contraste AA sobre negro y sobre las tarjetas */
+    --payment-background: #121214;
+    --text: #fff;
+    --surface: #1c1c1e;
+    --separator: #38383a;
+    --placeholder: #7c7c80;
+    --outline: #48484a;
+    --error-background: #3a0d11;
+    --error-text: #ff8a84;
+    --info-background: #0a2a4d;
+    --info-text: #a9d1ff;
+    --pending-background: #3d3000;
+    --pending-text: #ffd60a;
+  }
 }
 
 /* Texto base algo más grande que el de iOS (17px → 18px). */
@@ -35,7 +86,7 @@ html {
    rebote de la página entera (cada pantalla tiene su propio desplazamiento). */
 html,
 body {
-  background-color: #f2f2f7;
+  background-color: var(--ion-background-color);
   overscroll-behavior: none;
 }
 
@@ -103,7 +154,7 @@ input {
   margin-top: 2rem;
   font-size: 1.4rem;
   font-weight: 700;
-  color: #000;
+  color: var(--text);
 }
 
 /* Nota bajo una lista. */
@@ -118,7 +169,7 @@ input {
   margin: 16px;
   padding: 16px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface);
 }
 .card.center {
   text-align: center;
@@ -145,15 +196,15 @@ input {
   margin: 12px 16px 0;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #fdecee;
-  color: #b00012;
+  background: var(--error-background);
+  color: var(--error-text);
   font-weight: 600;
 }
 
 .field-error {
   display: block;
   padding: 0 16px 10px;
-  color: #b00012;
+  color: var(--error-text);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -162,8 +213,8 @@ input {
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 4px;
-  background: #fff3c4;
-  color: #7a5200;
+  background: var(--pending-background);
+  color: var(--pending-text);
   font-size: 0.75rem;
 }
 
@@ -235,6 +286,11 @@ ion-item h2 {
   font-weight: 600 !important;
 }
 
+/* Texto secundario de las filas: el gris de Ionic (#999) casi no se lee, en claro y en oscuro. */
+:root ion-label > p {
+  color: var(--gray);
+}
+
 .large-title {
   font: inherit;
   margin: 0;
@@ -270,8 +326,8 @@ ion-item h2 {
   letter-spacing: -0.02em;
 }
 .google-button {
-  --color: #000;
-  --border-color: #c7c7cc;
+  --color: var(--text);
+  --border-color: var(--outline);
 }
 .group-name {
   font-size: 1.05rem !important;
@@ -283,7 +339,7 @@ ion-item h2 {
 .entry-amount {
   font-size: 1rem !important;
   font-weight: 600;
-  color: #000;
+  color: var(--text);
 }
 .entry-amount.ion-color-success {
   color: var(--ion-color-success);
@@ -294,7 +350,7 @@ ion-item h2 {
 .mark-paid {
   margin: 10px 0 4px;
   --color: var(--ion-color-primary);
-  --background: #e5f0ff;
+  --background: var(--info-background);
   font-size: 0.95rem;
 }
 .balance {
@@ -317,8 +373,8 @@ ion-content::part(scroll) {
   margin: 12px 16px 0;
   padding: 8px 8px 8px 16px;
   border-radius: 12px;
-  background: #e5f0ff;
-  color: #003d80;
+  background: var(--info-background);
+  color: var(--info-text);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -356,7 +412,7 @@ ion-content::part(scroll) {
   height: 8px;
   margin: 6px 0 4px;
   border-radius: 4px;
-  background: #e5e5ea;
+  background: var(--separator);
   overflow: hidden;
 }
 .stat-bar > div {
@@ -402,7 +458,7 @@ ion-content::part(scroll) {
   width: 100%;
   min-height: 2px;
   border-radius: 4px 4px 0 0;
-  background: rgba(0, 122, 255, 0.35);
+  background: rgba(var(--ion-color-primary-rgb), 0.35);
 }
 .trend-col.selected .trend-bar > span {
   background: var(--ion-color-primary);
@@ -411,13 +467,13 @@ ion-content::part(scroll) {
   font-size: 0.75rem;
 }
 .trend-col.selected .trend-label {
-  color: #000;
+  color: var(--text);
   font-weight: 700;
 }
 
 /* Conversión a la moneda del grupo (formularios de gasto y pago). */
 .conversion-line strong {
-  color: #000;
+  color: var(--text);
   font-weight: 600;
 }
 .conversion-actions {
@@ -455,7 +511,7 @@ ion-content::part(scroll) {
   margin: 1.4rem 4px 0.5rem;
   font-size: 1rem;
   font-weight: 600;
-  color: #000;
+  color: var(--text);
 }
 .split-header {
   display: flex;
@@ -489,9 +545,9 @@ ion-content::part(scroll) {
   box-sizing: border-box;
   min-height: 54px;
   border-radius: 27px;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid transparent;
-  color: #000;
+  color: var(--text);
   font: inherit;
 }
 .pill:focus-within,
@@ -509,7 +565,7 @@ ion-content::part(scroll) {
   appearance: none;
 }
 .pill-input::placeholder {
-  color: #a1a1a6;
+  color: var(--placeholder);
 }
 .pill-input.amount {
   font-size: 1.4rem !important;
@@ -576,7 +632,7 @@ ion-content::part(scroll) {
 .split-list {
   margin-top: 0.5rem;
   border-radius: 20px;
-  background: #fff;
+  background: var(--surface);
   overflow: hidden;
 }
 .split-row {
@@ -587,7 +643,7 @@ ion-content::part(scroll) {
   padding: 4px 16px;
 }
 .split-row + .split-row {
-  border-top: 1px solid #e5e5ea;
+  border-top: 1px solid var(--separator);
 }
 .split-row .parts-buttons {
   align-items: center;

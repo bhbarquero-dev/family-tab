@@ -12,6 +12,8 @@ import '@ionic/react/css/structure.css'
 import '@ionic/react/css/typography.css'
 import '@ionic/react/css/padding.css'
 import '@ionic/react/css/text-alignment.css'
+// Modo oscuro de los componentes de Ionic según el sistema (los colores propios, en styles.css).
+import '@ionic/react/css/palettes/dark.system.css'
 import './styles.css'
 
 // Estilo iOS en todos lados (también en PC), para que la familia vea siempre lo mismo.
