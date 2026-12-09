@@ -42,7 +42,11 @@ test('flujo completo entre dos personas: gasto, deuda y pago', async ({ browser,
 
   await expect(ana.getByText('Todo está saldado.')).toBeVisible()
   await tab(ana, 'Gastos').click()
-  await expect(ana.getByText('luis te pagó')).toBeVisible()
+  // Un pago se distingue de un gasto con palabras, no solo con color, y no reparte partes.
+  const pago = ana.getByRole('link', { name: /luis te pagó/ })
+  await expect(pago).toHaveAccessibleName(/\bPago\b/)
+  await expect(pago).not.toHaveAccessibleName(/Tu parte/)
+  await expect(ana.getByRole('link', { name: /Supermercado/ })).not.toHaveAccessibleName(/\bPago\b/)
 
   // Solo quien creó el grupo lo puede borrar.
   await tap(luis, 'Ajustes del grupo')

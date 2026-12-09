@@ -15,6 +15,7 @@
   --ion-color-danger-rgb: 215, 0, 21;
   --ion-color-success: #1a7f37;
   --ion-color-success-rgb: 26, 127, 55;
+  --ion-color-success-contrast: #fff;
   --ion-background-color: #f2f2f7;
   --ion-background-color-rgb: 242, 242, 247;
   --ion-item-background: #ffffff;
@@ -53,6 +54,7 @@
     --ion-color-danger-rgb: 255, 105, 97;
     --ion-color-success: #30d158;
     --ion-color-success-rgb: 48, 209, 88;
+    --ion-color-success-contrast: #000;
     --ion-background-color: #000000;
     --ion-background-color-rgb: 0, 0, 0;
     --ion-text-color: #ffffff;
@@ -280,6 +282,19 @@ input {
 .entry-icon {
   font-size: 1.4rem;
   margin-inline-end: 12px;
+}
+
+/* Círculo verde con flechas: ocupa el mismo ancho que el emoji de un gasto. */
+.payment-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--ion-color-success);
+  color: var(--ion-color-success-contrast);
+  font-size: 1.1rem;
 }
 
 ion-item h2 {

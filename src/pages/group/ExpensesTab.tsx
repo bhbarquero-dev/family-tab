@@ -1,5 +1,5 @@
 import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonNote } from '@ionic/react'
-import { add, chevronDown } from 'ionicons/icons'
+import { add, chevronDown, swapHorizontal } from 'ionicons/icons'
 import { useState } from 'react'
 import type { Entry } from '../../data/types'
 import { categoryInfo, categoryOf } from '../../lib/categories'
@@ -30,13 +30,14 @@ function EntryItem({ entry, data }: { entry: Entry; data: GroupData }) {
   if (entry.kind === 'settlement') {
     return (
       <IonItem className="entry-settlement" routerLink={`/g/${group.id}/gastos/pago/${entry.id}`} detail>
-        <span slot="start" className="entry-icon" aria-hidden="true">
-          💸
+        {/* Ícono y la palabra "Pago" lo distinguen de un gasto sin depender del color. */}
+        <span slot="start" className="entry-icon payment-icon" aria-hidden="true">
+          <IonIcon icon={swapHorizontal} />
         </span>
         <IonLabel>
           <h2>{paymentPhrase(entry.from, entry.to, me, name)}</h2>
           <p>
-            {date}
+            Pago · <span className="money">{date}</span>
             {entry.pending && <Pending />}
           </p>
           {original}
