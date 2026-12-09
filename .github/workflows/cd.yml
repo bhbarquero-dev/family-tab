@@ -9,25 +9,23 @@ on:
 permissions:
   contents: read
 
+# Una publicación a la vez y sin cancelar la que está corriendo: así dos el mismo día no
+# calculan la misma versión. Va a nivel del workflow porque la versión se calcula en build
+# y el tag se crea en deploy; si fuera por job, una segunda corrida podría calcularla en medio.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  # Publicar en GitHub Pages y crear el release, solo si todas las pruebas pasaron.
-  publish:
+  # Armar la app con su versión y subirla como artifact de Pages, solo si todas las pruebas pasaron.
+  build:
     needs: ci
     runs-on: ubuntu-latest
-    permissions:
-      contents: write # crear el release
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    # Una publicación a la vez y sin cancelar: así dos el mismo día no calculan la misma versión.
-    concurrency:
-      group: pages
-      cancel-in-progress: false
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,12 +56,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  # Publicar en GitHub Pages y crear el release. Va en un job aparte del build, como
+  # recomienda GitHub: con todo en un solo job, deploy-pages a veces no encontraba el
+  # artifact recién subido ("No artifacts named github-pages were found").
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # crear el release
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
       - name: Crear release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           gh release create "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
