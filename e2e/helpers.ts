@@ -78,12 +78,17 @@ export async function fillExpense(page: Page, o: Partial<ExpenseOpts>) {
 }
 
 /**
- * Elige una opción de un control segmentado de Ionic ("Mes"/"Año", monedas). Es una
- * pestaña accesible, pero Ionic recibe el toque en el elemento de afuera y Playwright
- * lo ve como tapado: se fuerza el toque, como lo haría el dedo.
+ * Elige una opción de un control segmentado de Ionic ("Mes"/"Año", monedas) por su
+ * nombre accesible. La pestaña accesible es un botón dentro del componente, pero Ionic
+ * escucha el toque en el componente de afuera (en WebKit, tocar el de adentro no hace
+ * nada), así que se toca ese. Es la única parte que conoce la estructura de Ionic.
  */
 export const pickSegment = (page: Page, tablist: string, option: string | RegExp) =>
-  page.getByRole('tablist', { name: tablist, exact: true }).filter({ visible: true }).getByRole('tab', { name: option }).click({ force: true })
+  page
+    .getByRole('tablist', { name: tablist, exact: true })
+    .filter({ visible: true })
+    .locator('ion-segment-button', { has: page.getByRole('tab', { name: option }) })
+    .click()
 
 export const tab = (page: Page, name: 'Gastos' | 'Saldos' | 'Estadísticas') =>
   page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab', { name })
