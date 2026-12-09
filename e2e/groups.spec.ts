@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test'
 import { expect, mockRates, test, todayCR } from './fixtures'
 import { USERS, allow, getDocument, removeField, resetEmulators } from './emulator'
-import { addExpense, alertButton, countAnimations, expectNoInvisiblePages, createGroup, field, fillExpense, personPage, tab, tap } from './helpers'
+import { addExpense, alertButton, countAnimations, expectNoInvisiblePages, createGroup, field, fillExpense, personPage, pickSegment, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
@@ -62,9 +62,10 @@ test.describe('con un grupo de dos', () => {
   test('dividir por partes', async ({ page }) => {
     await tap(page, 'Agregar gasto')
     await fillExpense(page, { title: 'Cena', amount: '9000', parts: { ana: 2, luis: 1 } })
-    await expect(page.locator('.split-list')).toContainText('2 partes')
-    await expect(page.locator('.split-list')).toContainText('₡6 000')
-    await expect(page.locator('.split-list')).toContainText('₡3 000')
+    const split = page.getByRole('group', { name: 'Entre quiénes se divide' }).filter({ visible: true })
+    await expect(split).toContainText('2 partes')
+    await expect(split).toContainText('₡6 000')
+    await expect(split).toContainText('₡3 000')
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
 
     await tab(page, 'Saldos').click()
@@ -159,11 +160,7 @@ test.describe('con un grupo de dos', () => {
 
     await tap(page, 'Elegir moneda')
     await expect(page.getByRole('heading', { name: 'Ajustes del grupo' })).toBeVisible()
-    await page
-      .getByRole('tablist', { name: 'Moneda del grupo', exact: true })
-      .filter({ visible: true })
-      .locator('ion-segment-button', { hasText: 'Colones' })
-      .click()
+    await pickSegment(page, 'Moneda del grupo', /Colones/)
     await expect(page.getByText(/Hay 1 gasto o pago en otra moneda/)).toBeVisible()
     await expect(page.getByText(/\$1 = ₡450/)).toBeVisible()
     await page.getByRole('button', { name: 'Usar colones' }).click()
@@ -193,9 +190,9 @@ test.describe('con un grupo de dos', () => {
 
     // Pregunta con una alerta de iOS; si cancela, no se borra.
     await page.getByRole('button', { name: 'Borrar gasto' }).click()
-    await expect(page.locator('ion-alert')).toContainText('Farmacia')
+    await expect(page.getByRole('alertdialog')).toContainText('Farmacia')
     await alertButton(page, 'Cancelar').click()
-    await expect(page.locator('ion-alert')).toHaveCount(0)
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Borrar gasto' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Borrar gasto' }).click()
@@ -359,9 +356,9 @@ test.describe('con un grupo de dos', () => {
   test('salir del grupo pide confirmación', async ({ page }) => {
     await tap(page, 'Ajustes del grupo')
     await page.getByRole('button', { name: 'Salir del grupo' }).click()
-    await expect(page.locator('ion-alert')).toContainText('Familia')
+    await expect(page.getByRole('alertdialog')).toContainText('Familia')
     await alertButton(page, 'Cancelar').click()
-    await expect(page.locator('ion-alert')).toHaveCount(0)
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
     await expect(page).toHaveURL(/\/gastos\/ajustes$/)
 
     await page.getByRole('button', { name: 'Salir del grupo' }).click()
@@ -372,7 +369,7 @@ test.describe('con un grupo de dos', () => {
 
   test('borrar el grupo pide escribir su nombre', async ({ page }) => {
     await tap(page, 'Ajustes del grupo')
-    const alertInput = page.locator('ion-alert input')
+    const alertInput = page.getByRole('alertdialog').getByRole('textbox')
 
     // Con un nombre equivocado no se borra.
     await page.getByRole('button', { name: 'Borrar el grupo' }).click()

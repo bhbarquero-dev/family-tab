@@ -19,6 +19,7 @@ Las pruebas revisan **comportamiento y reglas**, no detalles. Estilo Kent Beck /
 
 - Los specs importan `test` y `expect` de `./fixtures`, **no** de `@playwright/test`: ahí se simulan las APIs de tipo de cambio.
 - Buscar elementos como los encuentra una persona: `getByRole`, `getByLabel`, nombre accesible. No usar clases CSS (`.stat-big`, `.split-row`) ni selectores de la estructura de Ionic. Si falta un nombre accesible, agregarlo a la app (también mejora la accesibilidad).
+- Controles segmentados de Ionic (Mes/Año, monedas): usar `pickSegment` de `helpers.ts` (toca el componente de afuera; en WebKit tocar la pestaña de adentro no hace nada).
 - Para textos, revisar lo que importa (el monto, la persona), no la frase completa palabra por palabra, salvo que la frase exacta sea el comportamiento.
 - Excepción conocida: `expectNoInvisiblePages` revisa `.ion-page-invisible` a propósito (bug real de transiciones de Ionic que Playwright no detecta como invisible).
 
