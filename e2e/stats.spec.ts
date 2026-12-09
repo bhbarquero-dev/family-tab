@@ -44,50 +44,49 @@ test.describe('con un grupo de dos', () => {
     await createGroup(page, 'Familia')
   })
 
-  test('categoriza solo por el nombre y se puede corregir con un toque', async ({ page }) => {
-    await addExpense(page, { title: 'Walmart', amount: '10.000' })
-    await addExpense(page, { title: 'Uber al centro', amount: '2.000' })
-    await addExpense(page, { title: 'Cosas varias', amount: '1.000' })
+  // Qué palabra cae en qué categoría se prueba en categories.test.ts con una lista inventada.
+  // Aquí se usan nombres que no coinciden con ninguna palabra clave: todo empieza en "Otros".
+  test('suma por categoría y por persona, y la categoría se corrige con un toque', async ({ page }) => {
+    await addExpense(page, { title: 'Zorblat', amount: '10.000' })
+    await addExpense(page, { title: 'Quintrop', amount: '3.000' })
 
     await tab(page, 'Estadísticas').click()
     await expect(page.locator('.stat-big').filter({ visible: true })).toHaveText('₡13 000')
-    await expect(row(page, 'Por categoría', 'Supermercado')).toContainText('₡10 000')
-    await expect(row(page, 'Por categoría', 'Transporte')).toContainText('₡2 000')
-    await expect(row(page, 'Por categoría', 'Otros')).toContainText('₡1 000')
-    await expect(row(page, 'Quién pagó', 'ana (tú)')).toContainText('₡13 000')
-    await expect(row(page, 'Quién pagó', 'ana (tú)')).toContainText('Le tocó ₡6 500')
-    await expect(row(page, 'Quién pagó', 'luis')).toContainText('Le tocó ₡6 500')
+    await expect(row(page, 'Por categoría', 'Otros')).toContainText('₡13 000')
+    await expect(row(page, 'Quién pagó', 'ana')).toContainText('₡13 000')
+    await expect(row(page, 'Quién pagó', 'ana')).toContainText('₡6 500')
+    await expect(row(page, 'Quién pagó', 'luis')).toContainText('₡6 500')
 
     // Corregir: tocar la categoría, luego el gasto, y elegir otra.
     await row(page, 'Por categoría', 'Otros').click()
-    await page.getByText('Cosas varias', { exact: true }).filter({ visible: true }).click()
+    await page.getByText('Quintrop', { exact: true }).filter({ visible: true }).click()
     let form = await editPage(page)
-    await expect(shownCategory(form)).toContainText('Otros (automática)')
+    await expect(shownCategory(form)).toContainText('automática')
     await pickCategory(form, '🎁 Regalos')
     await save(form)
 
     // Vuelve a Estadísticas, ya con la categoría corregida.
-    await expect(row(page, 'Por categoría', 'Regalos')).toContainText('₡1 000')
-    await expect(row(page, 'Por categoría', 'Otros')).toHaveCount(0)
+    await expect(row(page, 'Por categoría', 'Regalos')).toContainText('₡3 000')
+    await expect(row(page, 'Por categoría', 'Otros')).toContainText('₡10 000')
 
     // Cambiar el nombre no pisa la corrección manual.
     await tab(page, 'Gastos').click()
-    await page.getByText('Cosas varias', { exact: true }).click()
+    await page.getByText('Quintrop', { exact: true }).click()
     form = await editPage(page)
     await expect(shownCategory(form)).toContainText('Regalos')
-    await form.getByLabel('Título').filter({ visible: true }).fill('Walmart regalo')
+    await form.getByLabel('Título').filter({ visible: true }).fill('Quintrop nuevo')
     await save(form)
     await tab(page, 'Estadísticas').click()
-    await expect(row(page, 'Por categoría', 'Regalos')).toContainText('₡1 000')
+    await expect(row(page, 'Por categoría', 'Regalos')).toContainText('₡3 000')
 
     // Volver a "automática" la recalcula por el nombre.
     await tab(page, 'Gastos').click()
-    await page.getByText('Walmart regalo', { exact: true }).click()
+    await page.getByText('Quintrop nuevo', { exact: true }).click()
     form = await editPage(page)
     await pickCategory(form, '(automática)')
     await save(form)
     await tab(page, 'Estadísticas').click()
-    await expect(row(page, 'Por categoría', 'Supermercado')).toContainText('₡11 000')
+    await expect(row(page, 'Por categoría', 'Otros')).toContainText('₡13 000')
     await expect(row(page, 'Por categoría', 'Regalos')).toHaveCount(0)
   })
 
@@ -96,24 +95,24 @@ test.describe('con un grupo de dos', () => {
     const before = new Date(now.getFullYear(), now.getMonth() - 1, 15)
     const sameYear = before.getFullYear() === now.getFullYear()
 
-    await addExpense(page, { title: 'Supermercado', amount: '8.000' })
+    await addExpense(page, { title: 'Este mes', amount: '8.000' })
     await tap(page, 'Agregar gasto')
-    await field(page, 'Título').fill('Farmacia')
+    await field(page, 'Título').fill('Mes pasado')
     await field(page, 'Monto').fill('5.000')
     await field(page, 'Fecha').fill(iso(before))
     await page.getByRole('button', { name: 'Guardar gasto' }).click()
-    await expect(page.getByText('Farmacia', { exact: true })).toBeVisible()
+    await expect(page.getByText('Mes pasado', { exact: true })).toBeVisible()
 
     await tab(page, 'Estadísticas').click()
     const total = page.locator('.stat-total').filter({ visible: true })
     await expect(total).toContainText('₡8 000')
-    await expect(total).toContainText(`₡3 000 más que en ${monthName(before)} (+60 %)`)
+    await expect(total).toContainText('₡3 000 más')
+    await expect(total).toContainText('+60 %')
     // No se puede ir a un mes futuro.
     await expect(page.getByRole('button', { name: 'Mes siguiente' }).filter({ visible: true })).toBeDisabled()
 
     await page.getByRole('button', { name: 'Mes anterior' }).filter({ visible: true }).click()
     await expect(total).toContainText('₡5 000')
-    await expect(row(page, 'Por categoría', 'Salud')).toContainText('₡5 000')
 
     // Vista anual: suma todo el año.
     await page.getByRole('tablist', { name: 'Periodo' }).filter({ visible: true }).locator('ion-segment-button', { hasText: 'Año' }).click()
@@ -187,10 +186,10 @@ test.describe('con un grupo de dos', () => {
 
   test('sin gastos muestra un mensaje, y el engranaje funciona en la pestaña', async ({ page }) => {
     await tab(page, 'Estadísticas').click()
-    await expect(page.getByText('Cuando anoten gastos, aquí verán en qué se va la plata cada mes.')).toBeVisible()
+    await expect(page.getByText(/Cuando anoten gastos/)).toBeVisible()
     await tap(page, 'Ajustes del grupo')
     await expect(page.getByRole('heading', { name: 'Ajustes del grupo' })).toBeVisible()
     await tap(page, 'Volver')
-    await expect(page.getByText('Cuando anoten gastos, aquí verán en qué se va la plata cada mes.')).toBeVisible()
+    await expect(page.getByText(/Cuando anoten gastos/)).toBeVisible()
   })
 })

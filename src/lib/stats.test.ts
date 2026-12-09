@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { percentChange, periodLabel, periodStats, shiftPeriod, trend, type StatExpense } from './stats'
 
 let n = 0
-const e = (title: string, amount: number, date: string, o: Partial<StatExpense> = {}): StatExpense => ({
+// Cada gasto lleva su categoría puesta a mano: las estadísticas no dependen de las palabras clave.
+const e = (category: string, amount: number, date: string, o: Partial<StatExpense> = {}): StatExpense => ({
   id: `e${n++}`,
-  title,
+  title: `Gasto ${n}`,
+  category,
   amount,
   currency: 'CRC',
   paidBy: 'ana',
@@ -14,13 +16,13 @@ const e = (title: string, amount: number, date: string, o: Partial<StatExpense> 
 })
 
 const data = [
-  e('Walmart', 10000, '2026-12-02'),
-  e('Pali', 4000, '2026-12-10', { paidBy: 'luis' }),
-  e('Uber', 2000, '2026-12-05', { shares: { luis: 1 } }),
-  e('Cosas', 1000, '2026-12-06'),
-  e('Cena', 6000, '2026-11-20'),
-  e('Hotel', 50, '2026-12-03', { currency: 'USD' }),
-  e('Borrado', 99999, '2026-12-03', { deletedAt: new Date() }),
+  e('super', 10000, '2026-12-02'),
+  e('super', 4000, '2026-12-10', { paidBy: 'luis' }),
+  e('transporte', 2000, '2026-12-05', { shares: { luis: 1 } }),
+  e('otros', 1000, '2026-12-06'),
+  e('comida', 6000, '2026-11-20'),
+  e('viajes', 50, '2026-12-03', { currency: 'USD' }),
+  e('super', 99999, '2026-12-03', { deletedAt: new Date() }),
 ]
 
 describe('periodStats', () => {
@@ -43,9 +45,9 @@ describe('periodStats', () => {
     expect(periodStats(data, 'CRC', { year: 2026, month: null }).total).toBe(23000)
   })
 
-  it('la corrección manual cambia la categoría', () => {
-    const s = periodStats([e('Walmart', 500, '2026-12-01', { category: 'regalos' })], 'CRC', { year: 2026, month: 11 })
-    expect(s.byCategory[0].id).toBe('regalos')
+  it('"Otros" va al final aunque sume más', () => {
+    const s = periodStats([e('otros', 9000, '2026-12-01'), e('ocio', 100, '2026-12-01')], 'CRC', { year: 2026, month: 11 })
+    expect(s.byCategory.map((c) => c.id)).toEqual(['ocio', 'otros'])
   })
 })
 
