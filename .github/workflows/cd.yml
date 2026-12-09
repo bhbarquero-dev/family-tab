@@ -40,9 +40,20 @@ jobs:
         id: version
         run: echo "version=$(scripts/next-version.sh)" >> "$GITHUB_OUTPUT"
       - run: npm ci
+      - name: Revisar que exista el secret GOOGLE_API_KEY
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: |
+          if [ -z "$VITE_FIREBASE_API_KEY" ]; then
+            echo "::error::Falta el secret GOOGLE_API_KEY (Settings → Secrets and variables → Actions). Sin él la app publicada no puede conectarse a Firebase."
+            exit 1
+          fi
       - run: npm run build
         env:
           VITE_APP_VERSION: ${{ steps.version.outputs.version }}
+          # La apiKey web de Firebase. No es secreta (queda en el JS publicado); va en un
+          # secret solo para no tenerla en el código.
+          VITE_FIREBASE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

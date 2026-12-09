@@ -1,7 +1,12 @@
-// Configuración web de Firebase. No es secreta: identifica el proyecto.
-// La seguridad de los datos está en firestore.rules.
+import { USE_EMULATORS } from './env'
+
+// Configuración web de Firebase. No es secreta: identifica el proyecto y termina en el
+// JS publicado. La seguridad de los datos está en firestore.rules; la de la llave, en sus
+// restricciones de Google Cloud (ver README).
+// La apiKey no se guarda en el repo: viene de VITE_FIREBASE_API_KEY (en GitHub, del
+// secret GOOGLE_API_KEY; en local, de .env.local). Los emuladores aceptan cualquier llave.
 export const firebaseConfig = {
-  apiKey: 'AIzaSyAgL6HTiVrx5YfY9t3PNRoHj6PCeO0U-3o',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || (USE_EMULATORS ? 'demo-api-key' : ''),
   authDomain: 'family-tab-5970b.firebaseapp.com',
   projectId: 'family-tab-5970b',
   storageBucket: 'family-tab-5970b.firebasestorage.app',
