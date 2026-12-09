@@ -65,15 +65,25 @@ export async function fillExpense(page: Page, o: Partial<ExpenseOpts>) {
   if (o.paidBy) await field(page, 'Pagado por').selectOption({ label: o.paidBy })
   if (o.parts) {
     if (Object.values(o.parts).some((n) => n > 1)) await field(page, 'Cómo se divide').selectOption({ label: 'Por partes' })
-    for (const row of await page.locator('.split-list .split-row').filter({ visible: true }).all()) {
-      const name = (await row.locator('.share-name').innerText()).trim()
-      const want = o.parts[name] ?? 0
-      const box = row.getByRole('checkbox')
+    const split = page.getByRole('group', { name: 'Entre quiénes se divide' }).filter({ visible: true })
+    for (const box of await split.getByRole('checkbox').all()) {
+      // La casilla empieza con el nombre de la persona ("ana (tú)", "luis2 partes").
+      const text = (await box.innerText()).trim()
+      const name = Object.keys(o.parts).find((n) => new RegExp(`^${n}(?!\\p{L})`, 'u').test(text))
+      const want = name ? o.parts[name] : 0
       if ((await box.isChecked()) !== want > 0) await box.click()
-      for (let i = 1; i < want; i++) await row.getByRole('button', { name: `Agregar una parte a ${name}` }).click()
+      for (let i = 1; i < want; i++) await split.getByRole('button', { name: `Agregar una parte a ${name}` }).click()
     }
   }
 }
+
+/**
+ * Elige una opción de un control segmentado de Ionic ("Mes"/"Año", monedas). Es una
+ * pestaña accesible, pero Ionic recibe el toque en el elemento de afuera y Playwright
+ * lo ve como tapado: se fuerza el toque, como lo haría el dedo.
+ */
+export const pickSegment = (page: Page, tablist: string, option: string | RegExp) =>
+  page.getByRole('tablist', { name: tablist, exact: true }).filter({ visible: true }).getByRole('tab', { name: option }).click({ force: true })
 
 export const tab = (page: Page, name: 'Gastos' | 'Saldos' | 'Estadísticas') =>
   page.getByRole('tablist', { name: 'Secciones del grupo' }).getByRole('tab', { name })
@@ -81,7 +91,7 @@ export const tab = (page: Page, name: 'Gastos' | 'Saldos' | 'Estadísticas') =>
 /** Elige la moneda en el formulario por el nombre que ve la persona ("Colones", "Dólares", "Euros"). */
 export async function pickCurrency(page: Page, name: string) {
   const select = field(page, 'Moneda')
-  const label = await select.locator('option', { hasText: name }).textContent()
+  const label = await select.getByRole('option', { name: new RegExp(name) }).textContent()
   await select.selectOption({ label: label! })
 }
 
@@ -93,7 +103,7 @@ export const expectNoInvisiblePages = (page: Page) => expect(page.locator('.ion-
 
 /** Toca un botón de la alerta de iOS que está abierta. */
 export const alertButton = (page: Page, name: string) =>
-  page.locator('ion-alert').getByRole('button', { name, exact: true })
+  page.getByRole('alertdialog').getByRole('button', { name, exact: true })
 
 /**
  * Empieza a contar las animaciones que se inician en la página (las transiciones de

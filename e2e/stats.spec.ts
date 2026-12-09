@@ -1,7 +1,7 @@
 import { type Locator, type Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { USERS, allow, resetEmulators } from './emulator'
-import { addExpense, createGroup, expectNoInvisiblePages, field, personPage, signIn, tab, tap } from './helpers'
+import { addExpense, createGroup, expectNoInvisiblePages, field, personPage, pickSegment, signIn, tab, tap } from './helpers'
 
 test.beforeEach(async () => {
   await resetEmulators()
@@ -13,8 +13,10 @@ test.afterEach(async ({ page }) => {
 })
 
 /** Lista visible por su nombre ("Por categoría", "Quién pagó"). */
-const list = (page: Page, name: string) => page.locator(`ion-list[aria-label="${name}"]`).filter({ visible: true })
-const row = (page: Page, listName: string, text: string) => list(page, listName).locator('ion-item').filter({ hasText: text })
+const list = (page: Page, name: string) => page.getByRole('list', { name }).filter({ visible: true })
+const row = (page: Page, listName: string, text: string) => list(page, listName).getByRole('listitem').filter({ hasText: text })
+/** Recuadro "Total gastado" del periodo elegido. */
+const total = (page: Page) => page.getByRole('region', { name: 'Total gastado' }).filter({ visible: true })
 
 /**
  * Pantalla "Editar gasto" que se ve. Ionic deja montadas otras con los mismos campos
@@ -23,11 +25,11 @@ const row = (page: Page, listName: string, text: string) => list(page, listName)
 async function editPage(page: Page) {
   await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
   await expectNoInvisiblePages(page)
-  return page.locator('.ion-page:not(.ion-page-hidden):has(> ion-content h1.large-title:text-is("Editar gasto"))')
+  return page.getByRole('main').filter({ has: page.getByRole('heading', { name: 'Editar gasto', level: 1 }) })
 }
 /** Opción elegida en el combo de categoría. */
-const categorySelect = (form: Locator) => form.locator('select[aria-label="Categoría"]').filter({ visible: true })
-const shownCategory = (form: Locator) => categorySelect(form).locator('option:checked')
+const categorySelect = (form: Locator) => form.getByRole('combobox', { name: 'Categoría' })
+const shownCategory = (form: Locator) => categorySelect(form).getByRole('option', { selected: true })
 const save = (form: Locator) => form.getByRole('button', { name: 'Guardar cambios' }).filter({ visible: true }).click()
 const pickCategory = (form: Locator, name: string) =>
   categorySelect(form).selectOption(name === '(automática)' ? 'auto' : { label: name })
@@ -51,7 +53,7 @@ test.describe('con un grupo de dos', () => {
     await addExpense(page, { title: 'Quintrop', amount: '3.000' })
 
     await tab(page, 'Estadísticas').click()
-    await expect(page.locator('.stat-big').filter({ visible: true })).toHaveText('₡13 000')
+    await expect(total(page)).toContainText('₡13 000')
     await expect(row(page, 'Por categoría', 'Otros')).toContainText('₡13 000')
     await expect(row(page, 'Quién pagó', 'ana')).toContainText('₡13 000')
     await expect(row(page, 'Quién pagó', 'ana')).toContainText('₡6 500')
@@ -104,23 +106,22 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByText('Mes pasado', { exact: true })).toBeVisible()
 
     await tab(page, 'Estadísticas').click()
-    const total = page.locator('.stat-total').filter({ visible: true })
-    await expect(total).toContainText('₡8 000')
-    await expect(total).toContainText('₡3 000 más')
-    await expect(total).toContainText('+60 %')
+    await expect(total(page)).toContainText('₡8 000')
+    await expect(total(page)).toContainText('₡3 000 más')
+    await expect(total(page)).toContainText('+60 %')
     // No se puede ir a un mes futuro.
     await expect(page.getByRole('button', { name: 'Mes siguiente' }).filter({ visible: true })).toBeDisabled()
 
     await page.getByRole('button', { name: 'Mes anterior' }).filter({ visible: true }).click()
-    await expect(total).toContainText('₡5 000')
+    await expect(total(page)).toContainText('₡5 000')
 
     // Vista anual: suma todo el año.
-    await page.getByRole('tablist', { name: 'Periodo' }).filter({ visible: true }).locator('ion-segment-button', { hasText: 'Año' }).click()
-    await expect(total).toContainText(sameYear ? '₡13 000' : '₡5 000')
+    await pickSegment(page, 'Periodo', 'Año')
+    await expect(total(page)).toContainText(sameYear ? '₡13 000' : '₡5 000')
 
     // Tocar un mes de la tendencia vuelve a la vista mensual de ese mes.
     await page.getByRole('button', { name: new RegExp(`^${monthName(now)} de ${now.getFullYear()}:`, 'i') }).filter({ visible: true }).click()
-    await expect(total).toContainText('₡8 000')
+    await expect(total(page)).toContainText('₡8 000')
   })
 
   test('la lista muestra los dos meses más recientes, y los saldos cuentan todo', async ({ page }) => {
