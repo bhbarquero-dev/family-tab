@@ -62,10 +62,10 @@ describe('CATEGORIES', () => {
 
 describe('categoryOf', () => {
   it('la corrección manual manda sobre la adivinada', () => {
-    expect(guessCategory('Walmart')).not.toBe('regalos')
-    expect(categoryOf({ title: 'Walmart', category: 'regalos' })).toBe('regalos')
+    expect(categoryOf({ title: 'Zorblat', category: 'regalos' })).toBe('regalos')
   })
-  it('una categoría desconocida se ignora', () => {
-    expect(categoryOf({ title: 'Walmart', category: 'casino' })).toBe(guessCategory('Walmart'))
+  it('sin corrección, o con una categoría desconocida, se adivina por el nombre', () => {
+    expect(categoryOf({ title: 'Zorblat' })).toBe(guessCategory('Zorblat'))
+    expect(categoryOf({ title: 'Zorblat', category: 'casino' })).toBe(guessCategory('Zorblat'))
   })
 })

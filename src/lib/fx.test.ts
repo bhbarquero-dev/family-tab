@@ -118,11 +118,16 @@ describe('fuentes', () => {
   })
 
   it('lee la respuesta de Frankfurter (respaldo)', () => {
+    // Frankfurter da dólares por colón; la app usa colones por dólar.
     const r = parseFrankfurter(
-      [{ date: '2026-12-07', base: 'CRC', quote: 'USD', rate: 0.0022459 }],
-      [{ date: '2026-12-08', base: 'EUR', quote: 'USD', rate: 1.0834 }],
-    )
-    expect(r).toEqual({ date: '2026-12-07', usdSell: 445.26, usdBuy: 445.26, eurUsd: 1.0834, eurCrc: 482.39 })
+      [{ date: '2026-12-07', base: 'CRC', quote: 'USD', rate: 1 / 500 }],
+      [{ date: '2026-12-08', base: 'EUR', quote: 'USD', rate: 1.1 }],
+    )!
+    expect(r.date).toBe('2026-12-07') // la fecha es la del dólar
+    expect(r.usdSell).toBeCloseTo(500)
+    expect(r.usdBuy).toBe(r.usdSell) // no trae compra: se usa la venta
+    expect(r.eurUsd).toBe(1.1)
+    expect(r.eurCrc).toBeCloseTo(r.usdSell * r.eurUsd, 1) // el euro en colones pasa por el dólar
     expect(parseFrankfurter([], [])).toBeNull()
   })
 

@@ -15,39 +15,58 @@ const e = (category: string, amount: number, date: string, o: Partial<StatExpens
   ...o,
 })
 
-const data = [
-  e('super', 10000, '2026-12-02'),
-  e('super', 4000, '2026-12-10', { paidBy: 'luis' }),
-  e('transporte', 2000, '2026-12-05', { shares: { luis: 1 } }),
-  e('otros', 1000, '2026-12-06'),
-  e('comida', 6000, '2026-11-20'),
-  e('viajes', 50, '2026-12-03', { currency: 'USD' }),
-  e('super', 99999, '2026-12-03', { deletedAt: new Date() }),
-]
-
 describe('periodStats', () => {
-  it('suma el mes por categoría y por persona, en una sola moneda y sin borrados', () => {
-    const s = periodStats(data, 'CRC', { year: 2026, month: 11 })
-    expect(s.total).toBe(17000)
-    expect(s.count).toBe(4)
-    expect(s.byCategory.map((c) => [c.id, c.total])).toEqual([
-      ['super', 14000],
-      ['transporte', 2000],
-      ['otros', 1000],
-    ])
-    expect(s.byPerson).toEqual([
-      { id: 'ana', paid: 13000, share: 7500 },
-      { id: 'luis', paid: 4000, share: 9500 },
-    ])
+  const dic = { year: 2026, month: 11 }
+
+  it('suma solo los gastos del periodo', () => {
+    const s = periodStats([e('super', 100, '2026-12-01'), e('super', 50, '2026-11-30')], 'CRC', dic)
+    expect(s.total).toBe(100)
+    expect(s.count).toBe(1)
   })
 
-  it('el año junta todos sus meses', () => {
-    expect(periodStats(data, 'CRC', { year: 2026, month: null }).total).toBe(23000)
+  it('solo cuenta la moneda pedida', () => {
+    const s = periodStats([e('super', 100, '2026-12-01'), e('super', 7, '2026-12-01', { currency: 'USD' })], 'CRC', dic)
+    expect(s.total).toBe(100)
+  })
+
+  it('no cuenta los gastos borrados', () => {
+    const s = periodStats([e('super', 100, '2026-12-01'), e('super', 7, '2026-12-01', { deletedAt: new Date() })], 'CRC', dic)
+    expect(s.total).toBe(100)
+  })
+
+  it('agrupa por categoría, de mayor a menor', () => {
+    const s = periodStats(
+      [e('ocio', 100, '2026-12-01'), e('super', 300, '2026-12-01'), e('ocio', 150, '2026-12-02')],
+      'CRC',
+      dic,
+    )
+    expect(s.byCategory.map((c) => [c.id, c.total])).toEqual([
+      ['super', 300],
+      ['ocio', 250],
+    ])
   })
 
   it('"Otros" va al final aunque sume más', () => {
-    const s = periodStats([e('otros', 9000, '2026-12-01'), e('ocio', 100, '2026-12-01')], 'CRC', { year: 2026, month: 11 })
+    const s = periodStats([e('otros', 9000, '2026-12-01'), e('ocio', 100, '2026-12-01')], 'CRC', dic)
     expect(s.byCategory.map((c) => c.id)).toEqual(['ocio', 'otros'])
+  })
+
+  it('por persona: lo que pagó y la parte que le tocó', () => {
+    const s = periodStats([e('super', 1000, '2026-12-01', { paidBy: 'ana', shares: { ana: 1, luis: 3 } })], 'CRC', dic)
+    expect(s.byPerson).toEqual(
+      expect.arrayContaining([
+        { id: 'ana', paid: 1000, share: 250 },
+        { id: 'luis', paid: 0, share: 750 },
+      ]),
+    )
+  })
+
+  it('el año junta todos sus meses', () => {
+    const s = periodStats([e('super', 100, '2026-01-15'), e('super', 50, '2026-12-01'), e('super', 9, '2025-12-31')], 'CRC', {
+      year: 2026,
+      month: null,
+    })
+    expect(s.total).toBe(150)
   })
 })
 
@@ -64,19 +83,23 @@ describe('periodos', () => {
 })
 
 describe('trend', () => {
-  it('mensual: los 6 meses que terminan en el elegido', () => {
-    const t = trend(data, 'CRC', { year: 2026, month: 11 })
-    expect(t).toHaveLength(6)
-    expect(t[0].period).toEqual({ year: 2026, month: 6 })
-    expect(t.slice(-2).map((x) => x.total)).toEqual([6000, 17000])
+  it('mensual: los 6 meses que terminan en el elegido, con su total', () => {
+    const t = trend([e('super', 600, '2026-11-20'), e('super', 1700, '2026-12-02')], 'CRC', { year: 2026, month: 11 })
+    expect(t.map((x) => x.period)).toEqual([6, 7, 8, 9, 10, 11].map((month) => ({ year: 2026, month })))
+    expect(t.slice(-2).map((x) => x.total)).toEqual([600, 1700])
   })
   it('anual: los 12 meses del año', () => {
-    expect(trend(data, 'CRC', { year: 2026, month: null })).toHaveLength(12)
+    expect(trend([], 'CRC', { year: 2026, month: null })).toHaveLength(12)
   })
 })
 
-it('percentChange', () => {
-  expect(percentChange(17000, 6000)).toBe(183)
-  expect(percentChange(500, 1000)).toBe(-50)
-  expect(percentChange(500, 0)).toBeNull()
+describe('percentChange', () => {
+  it('da la diferencia en porcentaje entero', () => {
+    expect(percentChange(150, 100)).toBe(50)
+    expect(percentChange(50, 100)).toBe(-50)
+    expect(percentChange(2, 3)).toBe(-33)
+  })
+  it('sin gastos antes no hay comparación', () => {
+    expect(percentChange(500, 0)).toBeNull()
+  })
 })
