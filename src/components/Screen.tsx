@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar, useIonRouter } from '@ionic/react'
 import { chevronBack } from 'ionicons/icons'
+import { HOME } from '../nav/home'
+import { useGoHome } from '../nav/useGoHome'
 import { OfflineBanner } from './OfflineBanner'
 import { SaveErrorBanner } from './SaveError'
 import { UpdateBanner } from './UpdateBanner'
@@ -23,6 +25,9 @@ type Props = {
  */
 export function Screen({ title, back, right, children }: Props) {
   const router = useIonRouter()
+  const goHome = useGoHome()
+  // Volver a Mis grupos retrocede en el historial (ver nav/home.ts).
+  const goToParent = (to: string) => (to === HOME ? goHome() : router.push(to, 'back', 'pop'))
   return (
     <IonPage>
       <IonHeader>
@@ -30,7 +35,7 @@ export function Screen({ title, back, right, children }: Props) {
           {back && (
             <IonButtons slot="start">
               {back.parent ? (
-                <IonButton aria-label={back.label} onClick={() => router.push(back.to, 'back', 'pop')}>
+                <IonButton aria-label={back.label} onClick={() => goToParent(back.to)}>
                   <IonIcon slot="icon-only" icon={chevronBack} className="back-chevron" />
                 </IonButton>
               ) : (

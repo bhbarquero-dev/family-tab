@@ -4,11 +4,13 @@ import { useAuth } from '../auth/context'
 import { Screen } from '../components/Screen'
 import { LoadError, Loading } from '../components/States'
 import { useMyGroups } from '../data/hooks'
+import { useRewindToHome } from '../nav/useGoHome'
 
 export function Groups() {
   const { state } = useAuth()
   const uid = state.status === 'allowed' ? state.user.uid : ''
   const groups = useMyGroups(uid)
+  useRewindToHome()
 
   return (
     <Screen

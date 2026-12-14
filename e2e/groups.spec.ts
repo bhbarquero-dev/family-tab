@@ -228,6 +228,54 @@ test.describe('con un grupo de dos', () => {
     await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
   })
 
+  /**
+   * Desde Mis grupos, el "atrás" del sistema (el gesto de iOS) no muestra pantallas de un
+   * grupo: no hay nada de la app detrás, o a lo sumo otra vez Mis grupos.
+   */
+  async function expectNothingBehindHome(page: Page) {
+    await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
+    await page.goBack()
+    await page.waitForTimeout(700)
+    await expect(page).not.toHaveURL(/\/g\//)
+  }
+
+  test('en Mis grupos, el "atrás" del sistema no vuelve a las pantallas del grupo', async ({ page }) => {
+    await addExpense(page, { title: 'Pan', amount: '1000' })
+    await tab(page, 'Saldos').click()
+    await expect(page.getByText(/te debe|le debes/)).toBeVisible()
+    await tab(page, 'Gastos').click()
+    await tap(page, /Pan/)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await tap(page, 'Volver')
+    await expect(page).toHaveURL(/\/gastos$/)
+
+    await tap(page, 'Mis grupos')
+    await expectNothingBehindHome(page)
+  })
+
+  test('después de volver a Mis grupos, se puede entrar de nuevo al grupo', async ({ page }) => {
+    await addExpense(page, { title: 'Pan', amount: '1000' })
+    await tab(page, 'Saldos').click()
+    await expect(page.getByText(/te debe|le debes/)).toBeVisible()
+    await tap(page, 'Mis grupos')
+    await expect(page.getByRole('heading', { name: 'Mis grupos' })).toBeVisible()
+    await page.getByRole('link', { name: /Familia/ }).filter({ visible: true }).click()
+    await expect(page.getByText('Pan', { exact: true }).filter({ visible: true })).toBeVisible()
+    await tap(page, /Pan/)
+    await expect(page.getByRole('heading', { name: 'Editar gasto' })).toBeVisible()
+    await tap(page, 'Volver')
+    await expect(page).toHaveURL(/\/gastos$/)
+  })
+
+  test('al salir del grupo, el "atrás" del sistema no vuelve al grupo', async ({ page }) => {
+    await tab(page, 'Saldos').click()
+    await expect(page.getByText('Todo está saldado.')).toBeVisible()
+    await tap(page, 'Ajustes del grupo')
+    await page.getByRole('button', { name: 'Salir del grupo' }).click()
+    await alertButton(page, 'Salir').click()
+    await expectNothingBehindHome(page)
+  })
+
   /** Arrastra el dedo desde el borde izquierdo hasta `to`; si `back`, regresa un poco antes de soltar (cancela). */
   async function edgeSwipe(page: Page) {
     const cdp = await page.context().newCDPSession(page)

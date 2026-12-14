@@ -3,6 +3,7 @@ import { IonApp, IonButton, IonContent, IonPage, IonRouterOutlet, IonSpinner } f
 import { IonReactHashRouter } from '@ionic/react-router'
 import { useAuth } from './auth/context'
 import { SaveErrorProvider } from './components/SaveError'
+import { useTrackHome } from './nav/useGoHome'
 import { AppUpdateProvider } from './pwa/AppUpdate'
 import { Groups } from './pages/Groups'
 import { GroupTabs } from './pages/group/GroupTabs'
@@ -14,6 +15,7 @@ import { t } from './strings'
 
 function Gate() {
   const { state, recheck, signOut } = useAuth()
+  useTrackHome()
   switch (state.status) {
     case 'loading':
       return (
