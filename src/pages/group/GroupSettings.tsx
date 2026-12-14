@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
-import { IonButton, IonInput, IonItem, IonLabel, IonList, IonNote, useIonAlert, useIonRouter } from '@ionic/react'
+import { IonButton, IonInput, IonItem, IonLabel, IonList, IonNote, useIonAlert } from '@ionic/react'
 import { CurrencySegmented } from '../../components/pickers'
 import { FormError } from '../../components/States'
 import { useConfirm } from '../../components/useConfirm'
@@ -11,6 +11,7 @@ import type { Entry } from '../../data/types'
 import { formatRate, mostUsedCurrency, rateBetween } from '../../lib/fx'
 import { CURRENCIES, CURRENCY_INFO, type Currency } from '../../lib/money'
 import { isSettledUp } from '../../lib/debts'
+import { useGoHome } from '../../nav/useGoHome'
 import { useVisitKey } from '../../nav/useVisitKey'
 import { GroupScreen, useGroupData } from './groupData'
 import type { Tab } from './GroupTabs'
@@ -135,7 +136,7 @@ function CurrencySection() {
 function GroupSettingsBody() {
   const { group, members, me, balances } = useGroupData()
   const users = useUsers()
-  const router = useIonRouter()
+  const goHome = useGoHome()
   const confirm = useConfirm()
   const [presentAlert] = useIonAlert()
   const [name, setName] = useState(group.name)
@@ -161,7 +162,7 @@ function GroupSettingsBody() {
     setLeaveError(null)
     if (!(await confirm({ header: `¿Salir del grupo "${group.name}"?`, message: 'Ya no lo vas a ver.', confirm: 'Salir' }))) return
     leaveGroup(group.id, group.memberIds)
-    router.push('/', 'root', 'replace')
+    goHome('root')
   }
 
   /** Confirmación explícita: hay que escribir el nombre del grupo. */
@@ -183,7 +184,7 @@ function GroupSettingsBody() {
           return
         }
         deleteGroup(group.id)
-        router.push('/', 'root', 'replace')
+        goHome('root')
       },
     })
   }
