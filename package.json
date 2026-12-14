@@ -16,14 +16,14 @@
     "test:e2e:rapido": "firebase emulators:exec --only auth,firestore --project demo-family-tab \"playwright test --project=escritorio\""
   },
   "dependencies": {
-    "@ionic/react": "^9.0.15",
-    "@ionic/react-router": "^9.0.15",
+    "@ionic/react": "^9.1.0",
+    "@ionic/react-router": "^9.1.0",
     "firebase": "^12.19.0",
     "ionicons": "^8.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^6.30.6",
-    "react-router-dom": "^6.30.6"
+    "react-router": "^7.18.7",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
